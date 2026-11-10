@@ -1,0 +1,69 @@
+{
+  "sources": {
+    "aci-bench": "b909b2bb9cf1d19de08df15cddde7bd0179665e4",
+    "acibench-hallucination-annotations": "3ca53be95b338a49f3b2db53493cf20b911c3c80",
+    "primock57": "cd2ac707ad03cb4d2531f4ec6b90c659bf4357c5"
+  },
+  "files": {
+    "e1_statements.jsonl": {
+      "sha256": "90893fd9da371ff62757531bc2accc3b852be22417d32bae76d48cf05cf23a12"
+    },
+    "e1_transcripts.jsonl": {
+      "sha256": "a3e47b788870386971c227ce02fb5a6bcddf01eae995682bf1f5bfd683b2eb51"
+    },
+    "e2_statements.jsonl": {
+      "sha256": "61313156196f1ce8361663a150a42e0149f00216ed5c0c334b836e909099d9e4"
+    },
+    "e2_transcripts.jsonl": {
+      "sha256": "e3c498ac4d9a6a8814bb715d5a5138c74136dbd3cbcdcdf240bdc5ca3c8650dd"
+    },
+    "aci_splits.json": {
+      "sha256": "84818c16dd2b208019014d44486be52d271051b95c05884d595ade121cbc732b"
+    }
+  },
+  "counts": {
+    "E1": {
+      "aci_visits_development": 20,
+      "aci_visits_total": 207,
+      "aci_visits_training_pool": 133,
+      "claims": 12630,
+      "claims_Hallucination": 106,
+      "claims_Inference": 87,
+      "claims_Misunderstanding": 72,
+      "claims_No_Error": 12365,
+      "claims_dropped_scaffolding": 630,
+      "claims_error": 265,
+      "rows_dropped_unlabelled": 1,
+      "rows_total": 12631,
+      "severity_High": 87,
+      "severity_Low": 138,
+      "severity_NMR": 40,
+      "statements": 2072,
+      "statements_error": 171,
+      "statements_error_no_inference": 123,
+      "statements_inference_only": 48,
+      "statements_target_high_severity": 61,
+      "statements_target_no_inference": 48,
+      "visits": 54,
+      "visits_with_target": 34
+    },
+    "E2": {
+      "alignment_exact": 1088,
+      "alignment_fuzzy": 52,
+      "listed_items": 4433,
+      "listed_items_matched": 4179,
+      "listed_items_no_prefix": 0,
+      "marks_deleted": 5270,
+      "marks_deleted_but_not_listed": 912,
+      "marks_incorrect": 4358,
+      "notes": 228,
+      "rows_model": 1140,
+      "statements": 4922,
+      "statements_any_mark": 1622,
+      "statements_error": 822,
+      "statements_target_critical": 629,
+      "visits": 57,
+      "visits_with_target": 57
+    }
+  }
+}
