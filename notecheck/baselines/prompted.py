@@ -25,7 +25,10 @@ class PromptedScorer:
         out = []
         for st in statements:
             ratings: list[int] = []
-            for _ in range(self.n_samples):
+            if hasattr(self.backend, "sample_many"):     # local models: all samples in one generate call
+                replies = self.backend.sample_many(transcript, st, self.prompt, self.n_samples)
+                ratings = [r for r in map(prompts.parse_rating, replies) if r is not None]
+            for _ in range(self.n_samples - len(ratings)):
                 for _try in range(1 + MAX_EXTRA_TRIES):
                     r = prompts.parse_rating(self.backend.sample(transcript, st, self.prompt) or "")
                     if r is not None:
@@ -74,19 +77,21 @@ class ClaudeBackend:
 class HFChatBackend:
     """A local chat model through transformers (Qwen3-8B, prompted, before any training)."""
 
-    def __init__(self, model: str = "Qwen/Qwen3-8B", temperature: float = 0.7, max_new_tokens: int = 16,
-                 load_in_4bit: bool = True):
+    def __init__(self, model: str = "Qwen/Qwen3-8B", temperature: float = 0.7, max_new_tokens: int = 48,
+                 load_in_4bit: bool = True, device_map="auto"):
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.tok = AutoTokenizer.from_pretrained(model)
-        quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16) if load_in_4bit else None
-        self.model = AutoModelForCausalLM.from_pretrained(model, device_map="auto", quantization_config=quant,
-                                                          torch_dtype=torch.bfloat16)
+        kw = {}
+        if load_in_4bit:
+            from transformers import BitsAndBytesConfig
+            kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)
+        self.model = AutoModelForCausalLM.from_pretrained(model, device_map=device_map, **kw)
         self.temperature, self.max_new_tokens = temperature, max_new_tokens
         self.name = f"{model.split('/')[-1]}-prompted"
 
-    def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
+    def sample_many(self, transcript: str, statement: str, prompt: str, n: int) -> list[str]:
         import torch
 
         messages = [
@@ -94,9 +99,15 @@ class HFChatBackend:
             {"role": "user", "content": prompts.transcript_block(transcript) + "\n\n"
                                         + prompts.statement_block(statement, prompt)},
         ]
-        ids = self.tok.apply_chat_template(messages, add_generation_prompt=True, enable_thinking=False,
-                                           return_tensors="pt").to(self.model.device)
+        text = self.tok.apply_chat_template(messages, add_generation_prompt=True, enable_thinking=False,
+                                            tokenize=False)
+        enc = self.tok(text, return_tensors="pt").to(self.model.device)
         with torch.no_grad():
-            gen = self.model.generate(ids, do_sample=True, temperature=self.temperature,
-                                      max_new_tokens=self.max_new_tokens)
-        return self.tok.decode(gen[0, ids.shape[1]:], skip_special_tokens=True)
+            gen = self.model.generate(**enc, do_sample=True, temperature=self.temperature,
+                                      max_new_tokens=self.max_new_tokens, num_return_sequences=n,
+                                      pad_token_id=self.tok.eos_token_id)
+        width = enc["input_ids"].shape[1]
+        return [self.tok.decode(g[width:], skip_special_tokens=True) for g in gen]
+
+    def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
+        return self.sample_many(transcript, statement, prompt, 1)[0]

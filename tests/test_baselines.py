@@ -71,3 +71,50 @@ def test_run_is_resumable_and_never_passes_labels(tmp_path):
     assert common.run(Const(), visits, out, batch=2) == 4 and Const.seen == 4
     assert common.run(Const(), visits, out) == 0
     assert sorted(r["id"] for r in common.read_jsonl(out)) == [f"s{i}" for i in range(5)]
+
+
+def test_local_backend_samples_in_one_call():
+    class Many:
+        name = "many"
+        calls = 0
+
+        def sample_many(self, transcript, statement, prompt, n):
+            Many.calls += 1
+            return ["RATING: 10", "junk", "RATING: 30", "RATING: 50", "RATING: 70"][:n]
+
+        def sample(self, transcript, statement, prompt):
+            return "RATING: 90"
+
+    r = PromptedScorer(Many()).score(["x"], "t")[0]
+    assert Many.calls == 1 and r["ratings"] == [10, 30, 50, 70, 90]     # the unusable one is redrawn singly
+
+
+def test_v2_prompt_parses():
+    assert "TURN:" in prompts.statement_block("x", "v2")
+    assert prompts.parse_rating("TURN: 12\nchecked\nRATING: 35") == 35
+
+
+def test_dev_threshold_and_detection():
+    import numpy as np
+    from notecheck import dev_eval
+    controls = np.arange(100.0)                    # 5% of 100 = 5 controls may be flagged
+    t = dev_eval.threshold_at(controls)
+    assert (controls > t).sum() == 5
+    assert (np.zeros(40) > dev_eval.threshold_at(np.zeros(40))).sum() == 0      # ties are never flagged
+    st = [{"id": f"c{i}", "is_error": False, "error_type": "control"} for i in range(40)]
+    st += [{"id": "e1", "is_error": True, "error_type": "negation"}, {"id": "e2", "is_error": True, "error_type": "negation"}]
+    sc = {f"c{i}": i / 100 for i in range(40)} | {"e1": 0.99, "e2": 0.01}
+    r = dev_eval.report(st, sc)
+    assert r["by_type"]["negation"] == {"n": 2, "detected": 1, "rate": 0.5} and r["false_flag_rate"] <= 0.05
+
+
+def test_dev_set_is_built_and_balanced():
+    import json
+    from notecheck.baselines.common import ROOT, read_jsonl
+    st = read_jsonl(ROOT / "data/dev/dev_statements.jsonl")
+    tr = {t["visit_id"] for t in read_jsonl(ROOT / "data/dev/dev_transcripts.jsonl")}
+    counts = json.loads((ROOT / "data/dev/dev_counts.json").read_text())
+    assert len(st) == counts["statements"] and {s["visit_id"] for s in st} == tr
+    e1 = set(json.loads((ROOT / "data/eval/aci_splits.json").read_text())["e1_test_visits"])
+    assert not ({s["base_visit"] for s in st} & e1)                     # no test visit in the development set
+    assert all(s["is_error"] == (s["error_type"] != "control") for s in st)

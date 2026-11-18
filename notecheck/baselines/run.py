@@ -21,7 +21,7 @@ def build(a) -> common.Scorer:
         return PromptedScorer(ClaudeBackend(effort=a.effort), a.prompt)
     if a.system == "qwen":
         from .prompted import HFChatBackend, PromptedScorer
-        return PromptedScorer(HFChatBackend(), a.prompt)
+        return PromptedScorer(HFChatBackend(model=a.hf_model), a.prompt)
     if a.system == "minicheck":
         from .factcheckers import MiniCheckScorer
         return MiniCheckScorer()
@@ -41,6 +41,7 @@ def main() -> None:
     ap.add_argument("--prompt", default="v1")
     ap.add_argument("--effort", default="high", help="Claude only")
     ap.add_argument("--alignscore-ckpt")
+    ap.add_argument("--hf-model", default="Qwen/Qwen3-8B", help="qwen only")
     ap.add_argument("--resume", action="store_true", help="continue an interrupted run of the same system")
     a = ap.parse_args()
 

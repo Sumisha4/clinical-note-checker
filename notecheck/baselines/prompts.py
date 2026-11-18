@@ -24,6 +24,16 @@ PROMPTS = {
         "Answer with a single whole number from 0 (certainly supported) to 100 (certainly not "
         "supported) on the last line, in the form: RATING: <number>"
     ),
+    # v2: find the evidence first, then rate
+    "v2": (
+        "Statement from the note:\n{statement}\n\n"
+        "Step 1. Write the number of the one turn that best supports this statement, or NONE if no turn "
+        "does, in the form: TURN: <number or NONE>\n"
+        "Step 2. Check that turn against the statement: who it is about, yes versus no, and every drug, "
+        "dose and number.\n"
+        "Step 3. On the last line give a single whole number from 0 (certainly supported) to 100 "
+        "(certainly not supported), in the form: RATING: <number>"
+    ),
 }
 
 

@@ -1,0 +1,14 @@
+{
+ "controls": 235,
+ "edited_attribution": 22,
+ "edited_negation": 12,
+ "edited_not_mentioned": 60,
+ "edited_total": 119,
+ "edited_wrong_value": 25,
+ "eligible_attribution": 33,
+ "eligible_negation": 12,
+ "eligible_not_mentioned": 254,
+ "eligible_wrong_value": 29,
+ "statements": 354,
+ "visits": 20
+}
