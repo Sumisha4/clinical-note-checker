@@ -1,0 +1,102 @@
+"""Prompted baselines: the score is the mean of five sampled 0-100 ratings (plan section 2)."""
+from __future__ import annotations
+
+from typing import Protocol
+
+from . import prompts
+
+N_SAMPLES = 5
+MAX_EXTRA_TRIES = 2     # per sample, when a reply has no usable rating
+
+
+class Backend(Protocol):
+    name: str
+
+    def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
+        """One sampled reply (None if the model declined)."""
+
+
+class PromptedScorer:
+    def __init__(self, backend: Backend, prompt: str = "v1", n_samples: int = N_SAMPLES):
+        self.backend, self.prompt, self.n_samples = backend, prompt, n_samples
+        self.name = f"{backend.name}/{prompt}"
+
+    def score(self, statements: list[str], transcript: str) -> list[dict]:
+        out = []
+        for st in statements:
+            ratings: list[int] = []
+            for _ in range(self.n_samples):
+                for _try in range(1 + MAX_EXTRA_TRIES):
+                    r = prompts.parse_rating(self.backend.sample(transcript, st, self.prompt) or "")
+                    if r is not None:
+                        ratings.append(r)
+                        break
+            if not ratings:
+                raise RuntimeError(f"{self.name}: no usable rating for statement {st!r}")
+            out.append({"score": sum(ratings) / len(ratings), "ratings": ratings, "prompt": self.prompt})
+        return out
+
+
+class ClaudeBackend:
+    """Claude Sonnet 5.5, the frontier reference.
+
+    Sampling parameters are fixed by the API on this model, so the five ratings come
+    from five separate requests. The transcript is a cached prefix; the statement
+    follows it. Fallback to another model is deliberately not enabled: a reply from a
+    different model would no longer be this baseline. A declined request counts as a
+    reply with no rating.
+    """
+
+    def __init__(self, model: str = "claude-sonnet-5-5", effort: str = "high", max_tokens: int = 16000):
+        import anthropic
+
+        self.client = anthropic.Anthropic(max_retries=5)
+        self.model, self.effort, self.max_tokens = model, effort, max_tokens
+        self.name = f"{model}@{effort}"
+
+    def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
+        resp = self.client.messages.create(
+            model=self.model,
+            max_tokens=self.max_tokens,
+            output_config={"effort": self.effort},
+            system=prompts.SYSTEM,
+            messages=[{"role": "user", "content": [
+                {"type": "text", "text": prompts.transcript_block(transcript),
+                 "cache_control": {"type": "ephemeral"}},
+                {"type": "text", "text": prompts.statement_block(statement, prompt)},
+            ]}],
+        )
+        if resp.stop_reason == "refusal":
+            return None
+        return "".join(b.text for b in resp.content if b.type == "text")
+
+
+class HFChatBackend:
+    """A local chat model through transformers (Qwen3-8B, prompted, before any training)."""
+
+    def __init__(self, model: str = "Qwen/Qwen3-8B", temperature: float = 0.7, max_new_tokens: int = 16,
+                 load_in_4bit: bool = True):
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+        self.tok = AutoTokenizer.from_pretrained(model)
+        quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16) if load_in_4bit else None
+        self.model = AutoModelForCausalLM.from_pretrained(model, device_map="auto", quantization_config=quant,
+                                                          torch_dtype=torch.bfloat16)
+        self.temperature, self.max_new_tokens = temperature, max_new_tokens
+        self.name = f"{model.split('/')[-1]}-prompted"
+
+    def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
+        import torch
+
+        messages = [
+            {"role": "system", "content": prompts.SYSTEM},
+            {"role": "user", "content": prompts.transcript_block(transcript) + "\n\n"
+                                        + prompts.statement_block(statement, prompt)},
+        ]
+        ids = self.tok.apply_chat_template(messages, add_generation_prompt=True, enable_thinking=False,
+                                           return_tensors="pt").to(self.model.device)
+        with torch.no_grad():
+            gen = self.model.generate(ids, do_sample=True, temperature=self.temperature,
+                                      max_new_tokens=self.max_new_tokens)
+        return self.tok.decode(gen[0, ids.shape[1]:], skip_special_tokens=True)

@@ -1,0 +1,61 @@
+"""Run one baseline and write its scores.
+
+Development (any labelled or unlabelled statements file):
+    python -m notecheck.baselines.run --system claude --statements dev.jsonl --transcripts dev_tr.jsonl --out runs/dev/claude_v1.jsonl
+
+Test run, once per system and set (plan section 5):
+    python -m notecheck.baselines.run --system claude --test-set e1 --prompt v1 --out runs/test/claude_e1.jsonl
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import common
+
+
+def build(a) -> common.Scorer:
+    if a.system == "claude":
+        from .prompted import ClaudeBackend, PromptedScorer
+        return PromptedScorer(ClaudeBackend(effort=a.effort), a.prompt)
+    if a.system == "qwen":
+        from .prompted import HFChatBackend, PromptedScorer
+        return PromptedScorer(HFChatBackend(), a.prompt)
+    if a.system == "minicheck":
+        from .factcheckers import MiniCheckScorer
+        return MiniCheckScorer()
+    if a.system == "alignscore":
+        from .factcheckers import AlignScoreScorer
+        return AlignScoreScorer(a.alignscore_ckpt)
+    raise ValueError(a.system)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--system", required=True, choices=["claude", "qwen", "minicheck", "alignscore"])
+    ap.add_argument("--test-set", choices=common.TEST_SETS)
+    ap.add_argument("--statements")
+    ap.add_argument("--transcripts")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--prompt", default="v1")
+    ap.add_argument("--effort", default="high", help="Claude only")
+    ap.add_argument("--alignscore-ckpt")
+    ap.add_argument("--resume", action="store_true", help="continue an interrupted run of the same system")
+    a = ap.parse_args()
+
+    if a.test_set:
+        st, tr = common.test_set_paths(a.test_set)
+        if Path(a.out).exists() and not a.resume:
+            sys.exit(f"{a.out} exists: each test set is run once per system. Use --resume only to "
+                     "finish an interrupted run.")
+    elif a.statements and a.transcripts:
+        st, tr = a.statements, a.transcripts
+    else:
+        ap.error("give --test-set, or --statements and --transcripts")
+    n = common.run(build(a), common.load_items(st, tr), a.out)
+    print(f"wrote {n} scores to {a.out}")
+
+
+if __name__ == "__main__":
+    main()

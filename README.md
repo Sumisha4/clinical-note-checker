@@ -46,3 +46,18 @@ and for E2 the clinician ceiling.
 Each test set is run once per system and every result is reported (plan section 5). Do not run
 a system on E1 or E2 while developing it; use the 20 development visits. The tests exercise the
 scoring code with seeded random numbers only.
+
+## Baselines
+
+`notecheck/baselines/` runs the compared systems of Table 1 through one interface (statement plus
+numbered transcript in, score out). Extra packages per system: `anthropic` (Claude),
+`transformers accelerate bitsandbytes` (Qwen3-8B), `minicheck[llm]` (MiniCheck), AlignScore from
+its repository plus its checkpoint.
+
+```bash
+.venv/bin/python -m notecheck.baselines.run --system minicheck --statements dev.jsonl --transcripts dev_tr.jsonl --out runs/dev/minicheck.jsonl
+```
+
+Prompt candidates live in `notecheck/baselines/prompts.py` (up to five per system, chosen on
+development data). A test run uses `--test-set e1` or `e2` and refuses to overwrite an existing
+output.

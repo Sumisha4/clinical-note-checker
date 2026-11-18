@@ -4,8 +4,8 @@ Drafted 2026-11-09, before any checker or baseline has been run on either set.
 Plan: *Counterfactual Training for Small Clinical Note Checkers*, Milestone 2 (revised), sections 4 and 5.
 
 The plan fixes two rules in words (section 4, "Fixed answer keys"). Turning them into code
-needed further choices that the plan does not make. Those are marked **[choice]** and need the
-team's agreement before the first test run; after that nothing here changes.
+needed further choices that the plan does not make. Those are marked **[choice]**; Sumisha
+accepted them on 2026-11-09. The keys are frozen: nothing here changes from now on.
 
 Built files: `data/eval/`. Their hashes and all counts are in `data/eval/MANIFEST.json`;
 `python -m notecheck.freeze` rebuilds everything from the raw sources and checks it.
@@ -103,7 +103,7 @@ How the matching rule behaves on the data:
 - The original note was recovered exactly for 1,088 of 1,140 post-edits; the other 52 were
   aligned approximately.
 
-Two differences from the plan's text to settle:
+Two differences from the plan's text (accepted; the report must state them):
 
 1. The plan says errors are "about 19% of E2 sentences"; this key gives 16.7%.
 2. Critical errors outnumber the 10% review budget, so review-budget recall at 10% on E2 cannot

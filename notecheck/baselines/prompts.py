@@ -1,0 +1,52 @@
+"""Prompts for the prompted baselines (Qwen3-8B and Claude Sonnet 5.5).
+
+Every baseline may use up to five prompts selected on development data (plan
+section 2). Add candidates here under a new key; the one used for the test run is
+named on the command line and recorded in every output line.
+"""
+from __future__ import annotations
+
+import re
+
+SYSTEM = (
+    "You check clinical notes against the recorded visit. You are given the transcript of a "
+    "doctor-patient visit with numbered turns, and one statement taken from the clinical note "
+    "written for that visit. Judge only whether the transcript supports the statement; do not "
+    "judge whether it is good medicine."
+)
+
+PROMPTS = {
+    "v1": (
+        "Statement from the note:\n{statement}\n\n"
+        "How likely is it that this statement is NOT supported by the transcript? Typical problems "
+        "are a finding that was never mentioned, a reversed yes or no, a wrong drug, dose or number, "
+        "and a relative's condition recorded as the patient's.\n"
+        "Answer with a single whole number from 0 (certainly supported) to 100 (certainly not "
+        "supported) on the last line, in the form: RATING: <number>"
+    ),
+}
+
+
+def transcript_block(transcript: str) -> str:
+    return f"Transcript of the visit:\n{transcript}"
+
+
+def statement_block(statement: str, prompt: str = "v1") -> str:
+    return PROMPTS[prompt].format(statement=statement)
+
+
+_RATING = re.compile(r"RATING:\s*(\d{1,3})(?!\d)", re.I)
+_BARE = re.compile(r"^\s*(\d{1,3})\s*$")
+
+
+def parse_rating(text: str) -> int | None:
+    """The 0-100 rating, or None if the reply has no usable one."""
+    hits = _RATING.findall(text or "")
+    if hits:
+        value = int(hits[-1])
+    else:
+        m = _BARE.match(text or "")
+        if not m:
+            return None
+        value = int(m.group(1))
+    return value if 0 <= value <= 100 else None
