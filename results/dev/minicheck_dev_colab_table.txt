@@ -1,0 +1,6 @@
+MiniCheck-7B on the development set (354 statements), Colab A100, 2026-11-19 22:53 UTC.
+Copied from the notebook output; the score file itself (runs/dev/minicheck.jsonl) is in minicheck_dev_results.zip.
+
+system                          attribution       negation  not_mentioned    wrong_value            all   PR area
+minicheck                           3/22           6/12          41/60          15/25          65/119       0.727
+lexical                             0/22           0/12          10/60           0/25          10/119       0.421
