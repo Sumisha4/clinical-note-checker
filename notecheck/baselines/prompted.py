@@ -98,7 +98,7 @@ class HFChatBackend:
             kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)
         # half precision for everything that is not 4-bit: in full precision the embeddings and the
         # attention cache alone filled a 15 GB T4 (out of memory on the first statement, 18 Nov)
-        self.model = AutoModelForCausalLM.from_pretrained(model, device_map=device_map, dtype=torch.float16, **kw)
+        self.model = AutoModelForCausalLM.from_pretrained(model, device_map=device_map, torch_dtype=torch.float16, **kw)
         self.temperature, self.max_new_tokens = temperature, max_new_tokens
         self.name = f"{model.split('/')[-1]}-prompted"
 
