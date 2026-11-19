@@ -1,6 +1,34 @@
 """Existing fact-checkers used as baselines. Both return P(supported); the score is 1 - P."""
 from __future__ import annotations
 
+import re
+
+_STOP = set("""a an the and or but of to in on at for with by from as is are was were be been being has have had
+do does did will would should can could may might this that these those it its he she his her him they their them
+i we you your our my me not no patient pt""".split())
+
+
+class LexicalScorer:
+    """Word-overlap floor: the share of a sentence's content words that never occur in the transcript.
+
+    No model and nothing to tune. It shows how far plain word matching gets, which is the
+    behaviour the trained fact-checkers must improve on.
+    """
+
+    name = "lexical-overlap"
+
+    @staticmethod
+    def _words(text: str) -> list[str]:
+        return [w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) >= 3 and w not in _STOP]
+
+    def score(self, statements: list[str], transcript: str) -> list[dict]:
+        seen = set(self._words(transcript))
+        out = []
+        for st in statements:
+            w = self._words(st)
+            out.append({"score": (sum(x not in seen for x in w) / len(w)) if w else 0.0})
+        return out
+
 
 class MiniCheckScorer:
     """Bespoke-MiniCheck-7B, the primary baseline to beat (pip: minicheck[llm])."""

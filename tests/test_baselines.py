@@ -125,3 +125,10 @@ def test_dev_set_is_built_and_balanced():
     e1 = set(json.loads((ROOT / "data/eval/aci_splits.json").read_text())["e1_test_visits"])
     assert not ({s["base_visit"] for s in st} & e1)                     # no test visit in the development set
     assert all(s["is_error"] == (s["error_type"] != "control") for s in st)
+
+
+def test_lexical_floor():
+    from notecheck.baselines.factcheckers import LexicalScorer
+    r = LexicalScorer().score(["Denies fever and chills.", "Started metformin 500 mg.", "The."], "[1] doctor: any fever or chills ?\n[2] patient: no")
+    assert r[0]["score"] == pytest.approx(1 / 3)      # 'denies' is not in the transcript; fever, chills are
+    assert r[1]["score"] == 1.0 and r[2]["score"] == 0.0

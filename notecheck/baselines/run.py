@@ -21,7 +21,10 @@ def build(a) -> common.Scorer:
         return PromptedScorer(ClaudeBackend(effort=a.effort), a.prompt)
     if a.system == "qwen":
         from .prompted import HFChatBackend, PromptedScorer
-        return PromptedScorer(HFChatBackend(model=a.hf_model), a.prompt)
+        return PromptedScorer(HFChatBackend(model=a.hf_model, load_in_4bit=not a.no_4bit), a.prompt)
+    if a.system == "lexical":
+        from .factcheckers import LexicalScorer
+        return LexicalScorer()
     if a.system == "minicheck":
         from .factcheckers import MiniCheckScorer
         return MiniCheckScorer()
@@ -33,7 +36,7 @@ def build(a) -> common.Scorer:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--system", required=True, choices=["claude", "qwen", "minicheck", "alignscore"])
+    ap.add_argument("--system", required=True, choices=["claude", "qwen", "minicheck", "alignscore", "lexical"])
     ap.add_argument("--test-set", choices=common.TEST_SETS)
     ap.add_argument("--statements")
     ap.add_argument("--transcripts")
@@ -42,6 +45,8 @@ def main() -> None:
     ap.add_argument("--effort", default="high", help="Claude only")
     ap.add_argument("--alignscore-ckpt")
     ap.add_argument("--hf-model", default="Qwen/Qwen3-8B", help="qwen only")
+    ap.add_argument("--no-4bit", action="store_true", help="qwen only: load without 4-bit quantisation")
+    ap.add_argument("--limit", type=int, help="development only: score just the first N visits")
     ap.add_argument("--resume", action="store_true", help="continue an interrupted run of the same system")
     a = ap.parse_args()
 
@@ -54,7 +59,12 @@ def main() -> None:
         st, tr = a.statements, a.transcripts
     else:
         ap.error("give --test-set, or --statements and --transcripts")
-    n = common.run(build(a), common.load_items(st, tr), a.out)
+    visits = common.load_items(st, tr)
+    if a.limit:
+        if a.test_set:
+            ap.error("--limit is for development runs only")
+        visits = visits[:a.limit]
+    n = common.run(build(a), visits, a.out)
     print(f"wrote {n} scores to {a.out}")
 
 
