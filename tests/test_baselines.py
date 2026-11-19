@@ -13,7 +13,14 @@ def test_parse_rating():
     assert prompts.parse_rating(" 42 ") == 42
     assert prompts.parse_rating("RATING: 150") is None
     assert prompts.parse_rating("RATING: 1000") is None
-    assert prompts.parse_rating("about 40 to 60") is None
+    assert prompts.parse_rating("about 40 to 60") == 60          # fallback: last number on the last line
+    assert prompts.parse_rating("**RATING:** 20") == 20
+    assert prompts.parse_rating("RATING: <35>") == 35
+    assert prompts.parse_rating("Rating - 5.") == 5
+    assert prompts.parse_rating("<think>maybe 90</think>\nRATING: 15") == 15
+    assert prompts.parse_rating("<think>still reasoning about turn 12") is None
+    assert prompts.parse_rating("The statement is supported.\n10") == 10
+    assert prompts.parse_rating("TURN: 12") is None                # a turn number is not a rating
     assert prompts.parse_rating("") is None
 
 

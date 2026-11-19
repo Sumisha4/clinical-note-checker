@@ -20,22 +20,31 @@ class PromptedScorer:
     def __init__(self, backend: Backend, prompt: str = "v1", n_samples: int = N_SAMPLES):
         self.backend, self.prompt, self.n_samples = backend, prompt, n_samples
         self.name = f"{backend.name}/{prompt}"
+        self._shown = 0
 
     def score(self, statements: list[str], transcript: str) -> list[dict]:
         out = []
         for st in statements:
             ratings: list[int] = []
+            seen: list[str | None] = []                  # raw replies, shown if none can be used
             if hasattr(self.backend, "sample_many"):     # local models: all samples in one generate call
                 replies = self.backend.sample_many(transcript, st, self.prompt, self.n_samples)
+                seen += replies
                 ratings = [r for r in map(prompts.parse_rating, replies) if r is not None]
             for _ in range(self.n_samples - len(ratings)):
                 for _try in range(1 + MAX_EXTRA_TRIES):
-                    r = prompts.parse_rating(self.backend.sample(transcript, st, self.prompt) or "")
+                    reply = self.backend.sample(transcript, st, self.prompt)
+                    seen.append(reply)
+                    r = prompts.parse_rating(reply or "")
                     if r is not None:
                         ratings.append(r)
                         break
+            if self._shown < 3:                          # first replies of a run, for the log
+                self._shown += 1
+                print(f"[{self.name}] sample reply: {seen[0]!r} -> ratings {ratings}", flush=True)
             if not ratings:
-                raise RuntimeError(f"{self.name}: no usable rating for statement {st!r}")
+                raise RuntimeError(f"{self.name}: no usable rating for statement {st!r}; "
+                                   f"replies were: {[x for x in seen[:4]]!r}")
             out.append({"score": sum(ratings) / len(ratings), "ratings": ratings, "prompt": self.prompt})
         return out
 
@@ -77,7 +86,7 @@ class ClaudeBackend:
 class HFChatBackend:
     """A local chat model through transformers (Qwen3-8B, prompted, before any training)."""
 
-    def __init__(self, model: str = "Qwen/Qwen3-8B", temperature: float = 0.7, max_new_tokens: int = 48,
+    def __init__(self, model: str = "Qwen/Qwen3-8B", temperature: float = 0.7, max_new_tokens: int = 96,
                  load_in_4bit: bool = True, device_map="auto"):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -89,7 +98,7 @@ class HFChatBackend:
             kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)
         # half precision for everything that is not 4-bit: in full precision the embeddings and the
         # attention cache alone filled a 15 GB T4 (out of memory on the first statement, 18 Nov)
-        self.model = AutoModelForCausalLM.from_pretrained(model, device_map=device_map, torch_dtype=torch.float16, **kw)
+        self.model = AutoModelForCausalLM.from_pretrained(model, device_map=device_map, dtype=torch.float16, **kw)
         self.temperature, self.max_new_tokens = temperature, max_new_tokens
         self.name = f"{model.split('/')[-1]}-prompted"
 
