@@ -1,0 +1,68 @@
+{
+ "minicheck_dev": {
+  "controls": 235,
+  "threshold": 0.8520121319075891,
+  "false_flag_rate": 0.04680851063829787,
+  "pr_area": 0.7268029134717268,
+  "by_type": {
+   "attribution": {
+    "n": 22,
+    "detected": 3,
+    "rate": 0.13636363636363635
+   },
+   "negation": {
+    "n": 12,
+    "detected": 6,
+    "rate": 0.5
+   },
+   "not_mentioned": {
+    "n": 60,
+    "detected": 41,
+    "rate": 0.6833333333333333
+   },
+   "wrong_value": {
+    "n": 25,
+    "detected": 15,
+    "rate": 0.6
+   },
+   "all": {
+    "n": 119,
+    "detected": 65,
+    "rate": 0.5462184873949579
+   }
+  }
+ },
+ "lexical_dev": {
+  "controls": 235,
+  "threshold": 0.8571428571428571,
+  "false_flag_rate": 0.04680851063829787,
+  "pr_area": 0.42092148104504906,
+  "by_type": {
+   "attribution": {
+    "n": 22,
+    "detected": 0,
+    "rate": 0.0
+   },
+   "negation": {
+    "n": 12,
+    "detected": 0,
+    "rate": 0.0
+   },
+   "not_mentioned": {
+    "n": 60,
+    "detected": 10,
+    "rate": 0.16666666666666666
+   },
+   "wrong_value": {
+    "n": 25,
+    "detected": 0,
+    "rate": 0.0
+   },
+   "all": {
+    "n": 119,
+    "detected": 10,
+    "rate": 0.08403361344537816
+   }
+  }
+ }
+}
