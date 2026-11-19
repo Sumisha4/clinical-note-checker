@@ -1,5 +1,9 @@
 """Template development set: planted errors on the 20 ACI-Bench development visits.
 
+NOTE: data/dev/ as committed on 18 Nov is the development set of record. It was built before
+the deletion template was made order-independent, so rebuilding it can change a few items.
+Do not rebuild it; results are scored against the committed files.
+
 Follows the E3 design of the plan (section 4) with fixed templates only, no language
 model: the note sentence is left as written and one transcript turn is edited so that
 the sentence stops being supported. Sentences of the same note that share no content
@@ -172,13 +176,13 @@ def t_attribution(sentence: str, turns: list[dict]):
 def t_omission(sentence: str, turns: list[dict]):
     """Delete the one turn that carries the sentence: at least two of its words occur nowhere else."""
     per_turn = Counter()
-    for k in content_words(sentence):
+    for k in sorted(content_words(sentence)):      # sorted: set order varies between Python processes
         hits = _turns_with(turns, {k})
         if len(hits) == 1:
             per_turn[hits[0]] += 1
     if not per_turn:
         return None
-    i, n = per_turn.most_common(1)[0]
+    i, n = min(per_turn.items(), key=lambda kv: (-kv[1], kv[0]))
     if n < 2:
         return None
     edited = [dict(t) for j, t in enumerate(turns) if j != i]
@@ -188,10 +192,28 @@ def t_omission(sentence: str, turns: list[dict]):
 TEMPLATES = {"wrong_value": t_value, "negation": t_negation, "attribution": t_attribution, "not_mentioned": t_omission}
 
 
-def build(seed: int = SEED) -> dict:
+def training_pool_rows() -> list[dict]:
+    """The 133 ACI-Bench visits that are neither E1 test visits nor development visits."""
+    pool = set(json.loads((ROOT / "data/eval/aci_splits.json").read_text())["training_pool_visits"])
+    rows = []
+    for path in sorted(SOURCE.parent.glob("*.csv")):
+        if not path.stem.endswith("_metadata"):
+            with open(path, newline="", encoding="utf-8") as f:
+                rows += [r for r in csv.DictReader(f) if r["encounter_id"] in pool]
+    if len(rows) != len(pool):
+        raise ValueError(f"expected {len(pool)} training visits, found {len(rows)}")
+    return rows
+
+
+def build(seed: int = SEED, visits: list[dict] | None = None, out_dir: Path = OUT_DIR, tag: str = "dev",
+          per_visit: int = PER_VISIT_PER_TEMPLATE) -> dict:
     csv.field_size_limit(10**9)
-    with open(SOURCE, newline="", encoding="utf-8") as f:
-        visits = list(csv.DictReader(f))
+    if visits is None:
+        with open(SOURCE, newline="", encoding="utf-8") as f:
+            visits = list(csv.DictReader(f))
+    PER_VISIT_PER_TEMPLATE_ = per_visit
+    OUT_DIR_ = out_dir
+    TAG = tag.upper()
     rng = random.Random(seed)
     statements, transcripts, stats = [], [], Counter(visits=len(visits))
     for v in sorted(visits, key=lambda r: r["encounter_id"]):
@@ -209,7 +231,7 @@ def build(seed: int = SEED) -> dict:
                     cands.append((s, r))
             stats[f"eligible_{label}"] += len(cands)
             rng.shuffle(cands)
-            for j, (s, (edited, touched, desc)) in enumerate(cands[:PER_VISIT_PER_TEMPLATE], 1):
+            for j, (s, (edited, touched, desc)) in enumerate(cands[:PER_VISIT_PER_TEMPLATE_], 1):
                 used.add(s)
                 tid = f"{vid}~{label}{j}"
                 for n, t in enumerate(edited, 1):
@@ -217,25 +239,36 @@ def build(seed: int = SEED) -> dict:
                 touched_words = set().union(*(content_words(turns[i]["text"]) for i in touched))
                 pool = [c for c in sents if c != s and not (content_words(c) & touched_words)]
                 rng.shuffle(pool)
-                transcripts.append({"visit_id": tid, "set": "DEV", "base_visit": vid, "template": label,
+                # evidence = the edited turn in the edited transcript (none when the turn was deleted)
+                ev = [] if label == "not_mentioned" else [i + 1 for i in touched]
+                transcripts.append({"visit_id": tid, "set": TAG, "base_visit": vid, "template": label,
                                     "edit": desc, "turns": edited})
-                statements.append({"id": f"DEV-{tid}-t", "set": "DEV", "visit_id": tid, "base_visit": vid,
-                                   "statement": s, "is_error": True, "error_type": label, "edit": desc})
+                statements.append({"id": f"{TAG}-{tid}-t", "set": TAG, "visit_id": tid, "base_visit": vid,
+                                   "statement": s, "is_error": True, "error_type": label, "edit": desc,
+                                   "evidence_turns": ev})
                 stats[f"edited_{label}"] += 1
                 for c_i, c in enumerate(pool[:CONTROLS_PER_EDIT], 1):
-                    statements.append({"id": f"DEV-{tid}-c{c_i}", "set": "DEV", "visit_id": tid, "base_visit": vid,
-                                       "statement": c, "is_error": False, "error_type": "control", "edit": ""})
+                    statements.append({"id": f"{TAG}-{tid}-c{c_i}", "set": TAG, "visit_id": tid, "base_visit": vid,
+                                       "statement": c, "is_error": False, "error_type": "control", "edit": "",
+                                       "evidence_turns": []})
                     stats["controls"] += 1
     stats["statements"] = len(statements)
     stats["edited_total"] = sum(s["is_error"] for s in statements)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for name, items in (("dev_statements.jsonl", statements), ("dev_transcripts.jsonl", transcripts)):
-        with open(OUT_DIR / name, "w", encoding="utf-8") as f:
+    OUT_DIR_.mkdir(parents=True, exist_ok=True)
+    for name, items in ((f"{tag}_statements.jsonl", statements), (f"{tag}_transcripts.jsonl", transcripts)):
+        with open(OUT_DIR_ / name, "w", encoding="utf-8") as f:
             for it in items:
                 f.write(json.dumps(it, ensure_ascii=False, sort_keys=True) + "\n")
-    (OUT_DIR / "dev_counts.json").write_text(json.dumps(dict(sorted(stats.items())), indent=1) + "\n")
+    (OUT_DIR_ / f"{tag}_counts.json").write_text(json.dumps(dict(sorted(stats.items())), indent=1) + "\n")
     return dict(sorted(stats.items()))
 
 
+def build_pilot_train(per_visit: int = 4) -> dict:
+    """Pilot training data: the same fixed templates on the 133 training visits (no language model yet)."""
+    return build(seed=SEED + 1, visits=training_pool_rows(), out_dir=ROOT / "data/train", tag="pilot",
+                 per_visit=per_visit)
+
+
 if __name__ == "__main__":
-    print(json.dumps(build(), indent=1))
+    import sys
+    print(json.dumps(build_pilot_train() if "--train" in sys.argv else build(), indent=1))
