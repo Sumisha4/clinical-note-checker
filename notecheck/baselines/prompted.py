@@ -87,7 +87,9 @@ class HFChatBackend:
         if load_in_4bit:
             from transformers import BitsAndBytesConfig
             kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)
-        self.model = AutoModelForCausalLM.from_pretrained(model, device_map=device_map, **kw)
+        # half precision for everything that is not 4-bit: in full precision the embeddings and the
+        # attention cache alone filled a 15 GB T4 (out of memory on the first statement, 18 Nov)
+        self.model = AutoModelForCausalLM.from_pretrained(model, device_map=device_map, torch_dtype=torch.float16, **kw)
         self.temperature, self.max_new_tokens = temperature, max_new_tokens
         self.name = f"{model.split('/')[-1]}-prompted"
 
@@ -102,12 +104,20 @@ class HFChatBackend:
         text = self.tok.apply_chat_template(messages, add_generation_prompt=True, enable_thinking=False,
                                             tokenize=False)
         enc = self.tok(text, return_tensors="pt").to(self.model.device)
-        with torch.no_grad():
-            gen = self.model.generate(**enc, do_sample=True, temperature=self.temperature,
-                                      max_new_tokens=self.max_new_tokens, num_return_sequences=n,
-                                      pad_token_id=self.tok.eos_token_id)
         width = enc["input_ids"].shape[1]
-        return [self.tok.decode(g[width:], skip_special_tokens=True) for g in gen]
+
+        def draw(k: int) -> list[str]:
+            with torch.no_grad():
+                gen = self.model.generate(**enc, do_sample=True, temperature=self.temperature,
+                                          max_new_tokens=self.max_new_tokens, num_return_sequences=k,
+                                          pad_token_id=self.tok.eos_token_id)
+            return [self.tok.decode(g[width:], skip_special_tokens=True) for g in gen]
+
+        try:
+            return draw(n)
+        except torch.OutOfMemoryError:           # long transcript on a small GPU: one sample at a time
+            torch.cuda.empty_cache()
+            return [draw(1)[0] for _ in range(n)]
 
     def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
         return self.sample_many(transcript, statement, prompt, 1)[0]
