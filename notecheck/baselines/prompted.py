@@ -65,6 +65,7 @@ class ClaudeBackend:
         self.client = anthropic.Anthropic(max_retries=5)
         self.model, self.effort, self.max_tokens = model, effort, max_tokens
         self.name = f"{model}@{effort}"
+        self.usage = {"requests": 0, "input": 0, "cache_write": 0, "cache_read": 0, "output": 0}
 
     def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
         resp = self.client.messages.create(
@@ -78,6 +79,12 @@ class ClaudeBackend:
                 {"type": "text", "text": prompts.statement_block(statement, prompt)},
             ]}],
         )
+        u = resp.usage                               # billed tokens, for the cost line of the run
+        self.usage["requests"] += 1
+        self.usage["input"] += u.input_tokens
+        self.usage["cache_write"] += u.cache_creation_input_tokens or 0
+        self.usage["cache_read"] += u.cache_read_input_tokens or 0
+        self.usage["output"] += u.output_tokens
         if resp.stop_reason == "refusal":
             return None
         return "".join(b.text for b in resp.content if b.type == "text")

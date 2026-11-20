@@ -132,3 +132,81 @@ def test_lexical_floor():
     r = LexicalScorer().score(["Denies fever and chills.", "Started metformin 500 mg.", "The."], "[1] doctor: any fever or chills ?\n[2] patient: no")
     assert r[0]["score"] == pytest.approx(1 / 3)      # 'denies' is not in the transcript; fever, chills are
     assert r[1]["score"] == 1.0 and r[2]["score"] == 0.0
+
+
+def _e3_fixture():
+    turns = [{"n": 1, "speaker": "doctor", "text": "What brings you in today?"},
+             {"n": 2, "speaker": "patient", "text": "I have had a pounding headache for 5 days."},
+             {"n": 3, "speaker": "doctor", "text": "Any fever at all?"},
+             {"n": 4, "speaker": "patient", "text": "No."},
+             {"n": 5, "speaker": "doctor", "text": "I will prescribe ibuprofen and order bloodwork tomorrow."},
+             {"n": 6, "speaker": "patient", "text": "My knee also aches when climbing stairs."}]
+    note = ("## HISTORY OF PRESENT ILLNESS\n"
+            "- The patient reports a pounding headache for 5 days.\n"
+            "- **The patient denies any fever.**\n"
+            "- The knee aches when climbing stairs.\n"
+            "ASSESSMENT AND PLAN\n"
+            "1. Ibuprofen was prescribed and bloodwork ordered for tomorrow.\n")
+    return turns, [{"visit_id": "V1", "set": "E1", "model": "Model-A", "note": note}]
+
+
+def test_e3_plants_errors_with_controls_and_is_deterministic():
+    from notecheck.build_e3 import clean_note, plant
+    from notecheck.devset import note_sentences
+
+    turns, notes = _e3_fixture()
+    sents = note_sentences(clean_note(notes[0]["note"]))
+    assert "The patient denies any fever." in sents and not any(s.startswith(("-", "#", "1.")) for s in sents)
+    st, tr, stats = plant(notes, {"V1": turns})
+    assert st == plant(notes, {"V1": turns})[0]                     # same seed, same set
+    errors = [s for s in st if s["is_error"]]
+    assert errors and stats["edited_total"] == len(errors) == len(tr)
+    assert len({s["id"] for s in st}) == len(st)
+    by_visit = {t["visit_id"]: t for t in tr}
+    for s in st:
+        assert s["set"] == "E3" and s["model"] == "Model-A" and s["base_visit"] == "V1"
+        edited = by_visit[s["visit_id"]]["turns"]
+        assert [t["n"] for t in edited] == list(range(1, len(edited) + 1))
+        assert edited != turns                                       # every E3 transcript carries an edit
+    assert turns[1]["text"] == "I have had a pounding headache for 5 days."   # the source is untouched
+
+
+def test_e3_build_refuses_incomplete_or_foreign_notes(tmp_path):
+    import json
+
+    import pytest
+
+    from notecheck import build_e3
+
+    p = tmp_path / "notes.jsonl"
+    p.write_text(json.dumps({"visit_id": "NOT-A-VISIT", "set": "E1", "model": "m", "note": "x"}) + "\n")
+    with pytest.raises(ValueError, match="outside E1 and E2"):
+        build_e3.build([str(p)], tmp_path)
+    vid = build_e3.transcripts()[0]["visit_id"]
+    p.write_text(json.dumps({"visit_id": vid, "set": "E1", "model": "m", "note": "x"}) + "\n")
+    with pytest.raises(ValueError, match="every model needs a note"):
+        build_e3.build([str(p)], tmp_path)
+
+
+def test_claude_backend_counts_billed_tokens(monkeypatch):
+    import sys
+    import types
+
+    from notecheck.baselines import prompted
+
+    class _Resp:
+        stop_reason = "end_turn"
+        content = [types.SimpleNamespace(type="thinking", thinking=""), types.SimpleNamespace(type="text", text="RATING: 30")]
+        usage = types.SimpleNamespace(input_tokens=40, cache_creation_input_tokens=None, cache_read_input_tokens=2000,
+                                      output_tokens=300)
+
+    calls = []
+    fake = types.SimpleNamespace(Anthropic=lambda **kw: types.SimpleNamespace(
+        messages=types.SimpleNamespace(create=lambda **kw: calls.append(kw) or _Resp())))
+    monkeypatch.setitem(sys.modules, "anthropic", fake)
+    backend = prompted.ClaudeBackend()
+    out = prompted.PromptedScorer(backend).score(["The patient has a fever."], "[1] doctor: hello")
+    assert out[0]["score"] == 30 and backend.usage == {"requests": 5, "input": 200, "cache_write": 0,
+                                                        "cache_read": 10000, "output": 1500}
+    assert calls[0]["model"] == "claude-sonnet-5-5" and "fallbacks" not in calls[0]
+    assert calls[0]["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}

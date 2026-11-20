@@ -64,8 +64,14 @@ def main() -> None:
         if a.test_set:
             ap.error("--limit is for development runs only")
         visits = visits[:a.limit]
-    n = common.run(build(a), visits, a.out)
-    print(f"wrote {n} scores to {a.out}")
+    scorer = build(a)
+    try:
+        n = common.run(scorer, visits, a.out)
+        print(f"wrote {n} scores to {a.out}")
+    finally:
+        usage = getattr(getattr(scorer, "backend", None), "usage", None)
+        if usage:                                    # Claude: tokens billed by this run, also if it stopped early
+            print(f"token usage: {usage}")
 
 
 if __name__ == "__main__":
