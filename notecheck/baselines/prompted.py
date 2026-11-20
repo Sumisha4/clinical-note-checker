@@ -23,30 +23,40 @@ class PromptedScorer:
         self._shown = 0
 
     def score(self, statements: list[str], transcript: str) -> list[dict]:
-        out = []
-        for st in statements:
-            ratings: list[int] = []
-            seen: list[str | None] = []                  # raw replies, shown if none can be used
-            if hasattr(self.backend, "sample_many"):     # local models: all samples in one generate call
-                replies = self.backend.sample_many(transcript, st, self.prompt, self.n_samples)
-                seen += replies
-                ratings = [r for r in map(prompts.parse_rating, replies) if r is not None]
-            for _ in range(self.n_samples - len(ratings)):
-                for _try in range(1 + MAX_EXTRA_TRIES):
-                    reply = self.backend.sample(transcript, st, self.prompt)
-                    seen.append(reply)
-                    r = prompts.parse_rating(reply or "")
-                    if r is not None:
-                        ratings.append(r)
-                        break
-            if self._shown < 3:                          # first replies of a run, for the log
-                self._shown += 1
-                print(f"[{self.name}] sample reply: {seen[0]!r} -> ratings {ratings}", flush=True)
-            if not ratings:
-                raise RuntimeError(f"{self.name}: no usable rating for statement {st!r}; "
-                                   f"replies were: {[x for x in seen[:4]]!r}")
-            out.append({"score": sum(ratings) / len(ratings), "ratings": ratings, "prompt": self.prompt})
-        return out
+        workers = getattr(self.backend, "parallel", 1)
+        if workers <= 1 or len(statements) < 2:
+            return [self._one(st, transcript) for st in statements]
+        # API backends: the first statement goes alone so the transcript is cached before the rest
+        # are sent side by side; results keep the order of the statements
+        from concurrent.futures import ThreadPoolExecutor
+
+        first = self._one(statements[0], transcript)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            rest = list(pool.map(lambda st: self._one(st, transcript), statements[1:]))
+        return [first] + rest
+
+    def _one(self, st: str, transcript: str) -> dict:
+        ratings: list[int] = []
+        seen: list[str | None] = []                  # raw replies, shown if none can be used
+        if hasattr(self.backend, "sample_many"):     # local models: all samples in one generate call
+            replies = self.backend.sample_many(transcript, st, self.prompt, self.n_samples)
+            seen += replies
+            ratings = [r for r in map(prompts.parse_rating, replies) if r is not None]
+        for _ in range(self.n_samples - len(ratings)):
+            for _try in range(1 + MAX_EXTRA_TRIES):
+                reply = self.backend.sample(transcript, st, self.prompt)
+                seen.append(reply)
+                r = prompts.parse_rating(reply or "")
+                if r is not None:
+                    ratings.append(r)
+                    break
+        if self._shown < 3:                          # first replies of a run, for the log
+            self._shown += 1
+            print(f"[{self.name}] sample reply: {seen[0]!r} -> ratings {ratings}", flush=True)
+        if not ratings:
+            raise RuntimeError(f"{self.name}: no usable rating for statement {st!r}; "
+                               f"replies were: {[x for x in seen[:4]]!r}")
+        return {"score": sum(ratings) / len(ratings), "ratings": ratings, "prompt": self.prompt}
 
 
 class ClaudeBackend:
@@ -59,8 +69,13 @@ class ClaudeBackend:
     reply with no rating.
     """
 
-    def __init__(self, model: str = "claude-sonnet-5-5", effort: str = "high", max_tokens: int = 16000):
+    def __init__(self, model: str = "claude-sonnet-5-5", effort: str = "high", max_tokens: int = 16000,
+                 parallel: int = 1):
+        import threading
+
         import anthropic
+
+        self.parallel, self._lock = parallel, threading.Lock()
 
         self.client = anthropic.Anthropic(max_retries=5)
         self.model, self.effort, self.max_tokens = model, effort, max_tokens
@@ -80,11 +95,12 @@ class ClaudeBackend:
             ]}],
         )
         u = resp.usage                               # billed tokens, for the cost line of the run
-        self.usage["requests"] += 1
-        self.usage["input"] += u.input_tokens
-        self.usage["cache_write"] += u.cache_creation_input_tokens or 0
-        self.usage["cache_read"] += u.cache_read_input_tokens or 0
-        self.usage["output"] += u.output_tokens
+        with self._lock:
+            self.usage["requests"] += 1
+            self.usage["input"] += u.input_tokens
+            self.usage["cache_write"] += u.cache_creation_input_tokens or 0
+            self.usage["cache_read"] += u.cache_read_input_tokens or 0
+            self.usage["output"] += u.output_tokens
         if resp.stop_reason == "refusal":
             return None
         return "".join(b.text for b in resp.content if b.type == "text")

@@ -18,7 +18,7 @@ from . import common
 def build(a) -> common.Scorer:
     if a.system == "claude":
         from .prompted import ClaudeBackend, PromptedScorer
-        return PromptedScorer(ClaudeBackend(effort=a.effort), a.prompt)
+        return PromptedScorer(ClaudeBackend(effort=a.effort, parallel=a.parallel), a.prompt)
     if a.system == "qwen":
         from .prompted import HFChatBackend, PromptedScorer
         return PromptedScorer(HFChatBackend(model=a.hf_model, load_in_4bit=not a.no_4bit), a.prompt)
@@ -43,6 +43,7 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--prompt", default="v1")
     ap.add_argument("--effort", default="high", help="Claude only")
+    ap.add_argument("--parallel", type=int, default=1, help="Claude only: statements of a visit scored side by side")
     ap.add_argument("--alignscore-ckpt")
     ap.add_argument("--hf-model", default="Qwen/Qwen3-8B", help="qwen only")
     ap.add_argument("--no-4bit", action="store_true", help="qwen only: load without 4-bit quantisation")

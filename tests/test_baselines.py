@@ -210,3 +210,24 @@ def test_claude_backend_counts_billed_tokens(monkeypatch):
                                                         "cache_read": 10000, "output": 1500}
     assert calls[0]["model"] == "claude-sonnet-5-5" and "fallbacks" not in calls[0]
     assert calls[0]["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
+
+
+def test_parallel_scoring_keeps_statement_order():
+    import threading
+
+    from notecheck.baselines import prompted
+
+    class Slow:
+        name, parallel = "fake", 4
+
+        def __init__(self):
+            self.threads = set()
+
+        def sample(self, transcript, statement, prompt):
+            self.threads.add(threading.get_ident())
+            return f"RATING: {len(statement)}"
+
+    backend = Slow()
+    sts = ["a" * n for n in range(1, 30)]
+    out = prompted.PromptedScorer(backend).score(sts, "[1] doctor: hello")
+    assert [o["score"] for o in out] == list(range(1, 30)) and len(backend.threads) > 1
