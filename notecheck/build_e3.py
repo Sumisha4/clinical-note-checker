@@ -4,7 +4,8 @@ Input is the notes written by ``write_notes`` for the 111 transcripts of E1 and 
 note the fixed templates of ``devset`` edit the transcript so that one note sentence becomes
 unsupported; sentences sharing no content word with the edited turn are the controls. A sentence
 is eligible only if its key term or number occurs in exactly one turn, so it was supported before
-the edit. The labels are known by construction.
+the edit. The labels are known by construction. The attribution template is stricter than the
+development-set one (see ``t_attribution_strict``).
 
     python -m notecheck.build_e3 --notes data/e3/notes_claude.jsonl --notes data/e3/notes_qwen.jsonl \
         --notes data/e3/notes_gemma.jsonl
@@ -21,13 +22,49 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .devset import CONTROLS_PER_EDIT, TEMPLATES, content_words, note_sentences
+from .devset import (CONTROLS_PER_EDIT, FIRST_PERSON, TEMPLATES, _turns_with, content_words,
+                     note_sentences)
 from .write_notes import transcripts
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "data/e3"
 SEED = 20261120
 PER_NOTE_PER_TEMPLATE = 2
+
+
+def t_attribution_strict(sentence: str, turns: list[dict]):
+    """'I have' becomes 'my mother has', only where the fact is stated in that one turn.
+
+    The development-set template moved any patient turn sharing two words with the sentence.
+    Claude Sonnet 5.5 rated 13 of those 22 edits as still supported (20 Nov): the same fact was
+    stated in another turn. Here at least two content words of the sentence must occur in the
+    edited turn and nowhere else, the rule the deletion template already uses.
+    """
+    if re.match(r"\s*(I|We)\b", sentence):          # the doctor speaking about the plan, not the patient
+        return None
+    only_here = Counter()
+    for k in sorted(content_words(sentence)):
+        hits = _turns_with(turns, {k})
+        if len(hits) == 1 and turns[hits[0]]["speaker"] == "patient":
+            only_here[hits[0]] += 1
+    for i, n in sorted(only_here.items(), key=lambda kv: (-kv[1], kv[0])):
+        if n < 2:
+            break
+        text, n_sub = turns[i]["text"], 0
+        for pat, rep in FIRST_PERSON:
+            text, c = re.subn(pat, rep, text, flags=re.I)
+            n_sub += c
+        if n_sub == 0 or re.search(r"\bi\b", text, flags=re.I):   # leftover 'i' would read as broken grammar
+            continue
+        text = re.sub(r"\bmy(?! mother)\b", "her", text, flags=re.I)
+        text = re.sub(r"\bme\b", "her", text, flags=re.I)
+        edited = [dict(t) for t in turns]
+        edited[i]["text"] = text
+        return edited, [i], f"turn {i + 1}: first person -> my mother ({n} words of the sentence occur only there)"
+    return None
+
+
+E3_TEMPLATES = {**TEMPLATES, "attribution": t_attribution_strict}
 
 
 def clean_note(note: str) -> str:
@@ -53,7 +90,7 @@ def plant(notes: list[dict], turns_by_visit: dict[str, list[dict]], seed: int = 
         sents = note_sentences(clean_note(note["note"]))
         stats[f"sentences_{slug(model)}"] += len(sents)
         used: set[str] = set()
-        for label, fn in TEMPLATES.items():
+        for label, fn in E3_TEMPLATES.items():
             cands = []
             for s in sents:
                 if s not in used:

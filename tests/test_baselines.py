@@ -231,3 +231,16 @@ def test_parallel_scoring_keeps_statement_order():
     sts = ["a" * n for n in range(1, 30)]
     out = prompted.PromptedScorer(backend).score(sts, "[1] doctor: hello")
     assert [o["score"] for o in out] == list(range(1, 30)) and len(backend.threads) > 1
+
+
+def test_e3_attribution_needs_the_fact_in_one_turn_only():
+    from notecheck.build_e3 import t_attribution_strict
+
+    sentence = "The patient reports right elbow pain."
+    turns = [{"n": 1, "speaker": "doctor", "text": "How are you?"},
+             {"n": 2, "speaker": "patient", "text": "I have had this right elbow pain since Monday."},
+             {"n": 3, "speaker": "doctor", "text": "Let me examine you."}]
+    edited, touched, desc = t_attribution_strict(sentence, turns)
+    assert touched == [1] and edited[1]["text"].startswith("my mother has had this right elbow pain")
+    restated = turns + [{"n": 4, "speaker": "doctor", "text": "So the elbow pain started Monday."}]
+    assert t_attribution_strict(sentence, restated) is None        # still supported by turn 4: not an error
