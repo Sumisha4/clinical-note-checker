@@ -244,3 +244,18 @@ def test_e3_attribution_needs_the_fact_in_one_turn_only():
     assert touched == [1] and edited[1]["text"].startswith("my mother has had this right elbow pain")
     restated = turns + [{"n": 4, "speaker": "doctor", "text": "So the elbow pain started Monday."}]
     assert t_attribution_strict(sentence, restated) is None        # still supported by turn 4: not an error
+
+
+def test_test_runs_use_only_the_pinned_final_prompt(monkeypatch, tmp_path, capsys):
+    from notecheck.baselines import run
+
+    def main_with(*argv):
+        monkeypatch.setattr("sys.argv", ["run", *argv])
+        with pytest.raises(SystemExit):
+            run.main()
+        return capsys.readouterr().err
+
+    out = str(tmp_path / "x.jsonl")
+    assert run.FINAL_PROMPTS["claude"] == "v2"
+    assert "cannot use v1" in main_with("--system", "claude", "--test-set", "e1", "--prompt", "v1", "--out", out)
+    assert "no final prompt is pinned for qwen" in main_with("--system", "qwen", "--test-set", "e1", "--out", out)

@@ -3,16 +3,24 @@
 Development (any labelled or unlabelled statements file):
     python -m notecheck.baselines.run --system claude --statements dev.jsonl --transcripts dev_tr.jsonl --out runs/dev/claude_v1.jsonl
 
-Test run, once per system and set (plan section 5):
-    python -m notecheck.baselines.run --system claude --test-set e1 --prompt v1 --out runs/test/claude_e1.jsonl
+Test run, once per system and set (plan section 5), with the prompt pinned in FINAL_PROMPTS:
+    python -m notecheck.baselines.run --system claude --test-set e1 --parallel 4 --out results/test/claude_e1.jsonl
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from . import common
+
+# Final prompt of each prompted system, chosen on the development set only (results/dev/dev_report.json).
+# A test run uses this prompt; a prompted system with no entry cannot run on a test set.
+FINAL_PROMPTS = {
+    "claude": "v2",      # 75 of 119 planted errors against 72 for v1, 21 November 2026
+}
+PROMPTED = {"claude", "qwen"}
 
 
 def build(a) -> common.Scorer:
@@ -41,7 +49,7 @@ def main() -> None:
     ap.add_argument("--statements")
     ap.add_argument("--transcripts")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--prompt", default="v1")
+    ap.add_argument("--prompt", help="development runs: default v1; test runs use FINAL_PROMPTS")
     ap.add_argument("--effort", default="high", help="Claude only")
     ap.add_argument("--parallel", type=int, default=1, help="Claude only: statements of a visit scored side by side")
     ap.add_argument("--alignscore-ckpt")
@@ -50,6 +58,17 @@ def main() -> None:
     ap.add_argument("--limit", type=int, help="development only: score just the first N visits")
     ap.add_argument("--resume", action="store_true", help="continue an interrupted run of the same system")
     a = ap.parse_args()
+
+    if a.test_set and a.system in PROMPTED:
+        final = FINAL_PROMPTS.get(a.system)
+        if final is None:
+            ap.error(f"no final prompt is pinned for {a.system}: choose it on the development set and "
+                     "add it to FINAL_PROMPTS before a test run")
+        if a.prompt and a.prompt != final:
+            ap.error(f"the final prompt for {a.system} is {final}; a test run cannot use {a.prompt}")
+        a.prompt = final
+    elif a.prompt is None:
+        a.prompt = "v1"
 
     if a.test_set:
         st, tr = common.test_set_paths(a.test_set)
@@ -73,6 +92,10 @@ def main() -> None:
         usage = getattr(getattr(scorer, "backend", None), "usage", None)
         if usage:                                    # Claude: tokens billed by this run, also if it stopped early
             print(f"token usage: {usage}")
+            if a.test_set:                           # kept beside the score file; a resumed run adds a new line
+                with open(Path(a.out).with_name(Path(a.out).stem + "_usage.jsonl"), "a") as f:
+                    f.write(json.dumps({**usage, "prompt": a.prompt, "effort": a.effort,
+                                        "parallel": a.parallel}) + "\n")
 
 
 if __name__ == "__main__":
