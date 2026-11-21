@@ -1,0 +1,11 @@
+{
+ "requests": 1770,
+ "input": 347570,
+ "cache_write": 223712,
+ "cache_read": 3717733,
+ "output": 68387,
+ "model": "claude-sonnet-5-5",
+ "effort": "high",
+ "prompt": "v2",
+ "parallel": 4
+}
