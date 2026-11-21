@@ -1,0 +1,211 @@
+# Clinical note checker: team context
+
+Read this first. It tells a new session what the project is, what is done, what must not be
+touched, and who owns what. Status as of 21 November 2026.
+
+## Project
+
+*Counterfactual Training for Small Clinical Note Checkers* (Generative AI Engineering course
+project). Team: Sumisha Mohan, Bram Simonnet, Aryan Yadav.
+
+A checker reads one sentence of a clinical note plus the full doctor-patient transcript and
+returns one score; higher means more likely wrong. We fine-tune Qwen3-8B (QLoRA) on
+counterfactual data: transcripts edited so that a note sentence becomes unsupported, plus
+neutral edits that leave it supported.
+
+Hypotheses, both on recall of serious errors when the top 10% of sentences is reviewed:
+
+- **H1**: our checker beats Bespoke-MiniCheck-7B on E1 and E2 (paired-difference interval above 0).
+- **H2**: it is within 5 points of Claude Sonnet 5.5 on both (interval lower bound above -5).
+
+## Rules that must not be broken
+
+1. **Each test set (E1, E2, later E3) is run once per system.** Never run a system on a test set
+   while developing it. Develop on `data/dev/` only. `baselines/run.py --test-set` refuses to
+   overwrite an existing result.
+2. **Do not rebuild or edit `data/eval/` or `data/dev/`.** The answer keys were frozen on
+   9 November; `MANIFEST.json` holds their hashes and `evaluate.py` refuses a file that differs.
+   Never run `python -m notecheck.freeze --write`. The committed `data/dev/` is the set of record.
+3. **Commit prompts, code and training data before any test run** that uses them.
+4. **Every number in a report must come from a file under `results/`.** Label estimates as estimates.
+5. **Keep the GitHub repository private.** It contains test sets with labels.
+6. **No training on E1, E2 or the 20 development visits.** Training uses the 133-visit pool in
+   `data/eval/aci_splits.json`.
+
+## Setup
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest -q
+```
+
+The tests need nothing else. `scripts/fetch_data.sh` clones the three public sources into
+`data/raw/` (git-ignored); it is needed only to rebuild the test sets or to build new data from
+the training pool, and `python -m notecheck.freeze` (no `--write`) then checks a rebuild against
+the manifest.
+
+Extra packages per system, installed only where that system runs: `anthropic` (Claude),
+`transformers accelerate bitsandbytes` (Qwen3-8B), `minicheck[llm]` plus NLTK `punkt_tab`
+(MiniCheck), AlignScore from its repository plus its checkpoint.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `docs/answer_keys.md` | Frozen answer-key rules and counts |
+| `data/eval/` | E1 and E2 statements and transcripts, splits, manifest. Frozen |
+| `data/dev/` | Development set: 354 sentences from 20 visits, 119 planted errors, 235 controls. Frozen |
+| `data/train/pilot_*` | Pilot training data from the 133 training visits: 1,078 template edits, 2,156 controls |
+| `notecheck/transcripts.py` | `render()` gives the numbered transcript text every system receives |
+| `notecheck/metrics.py`, `stats.py` | Review-budget recall, recall curve, PR area; paired bootstrap over visits, H1/H2, Holm |
+| `notecheck/evaluate.py` | Scores a system on E1 or E2 |
+| `notecheck/devset.py`, `dev_eval.py` | Planted-error templates; development-set scoring |
+| `notecheck/write_notes.py`, `build_e3.py` | Model-written notes for E3; the E3 builder |
+| `notecheck/baselines/` | One runner for every compared system (`run.py`), prompts in `prompts.py` |
+| `results/test/`, `results/dev/` | Score files and reports of record |
+| `runs/` | Scratch output, git-ignored |
+
+## Interface every system must follow
+
+Input: one statement and its transcript rendered by `notecheck.transcripts.render()`.
+Output: one JSON line per statement, `{"id": ..., "score": ...}`, higher means more likely
+wrong, every statement of the set scored exactly once.
+
+```bash
+# development set (safe to rerun)
+.venv/bin/python -m notecheck.baselines.run --system qwen --prompt v1 \
+  --statements data/dev/dev_statements.jsonl --transcripts data/dev/dev_transcripts.jsonl \
+  --out runs/dev/qwen_v1.jsonl
+.venv/bin/python -m notecheck.dev_eval --scores runs/dev/qwen_v1.jsonl --out runs/dev/report.json
+
+# test set (once per system)
+.venv/bin/python -m notecheck.baselines.run --system minicheck --test-set e1 --out results/test/minicheck_e1.jsonl
+.venv/bin/python -m notecheck.evaluate --set e1 --scores results/test/ours_e1.jsonl --versus results/test/minicheck_e1.jsonl
+```
+
+`--system` is one of `claude`, `qwen`, `minicheck`, `alignscore`, `lexical`. A trained checker
+does not need the runner; it only has to write the score file in the format above.
+
+## Data
+
+- **E1**: ACI-Bench expert annotations. 54 visits, 2,072 note sentences, 171 errors,
+  61 high-severity targets. Scored per sentence, because the release gives claim text only for
+  error claims.
+- **E2**: PriMock57 clinician evaluation. 57 visits, 4,922 sentences, 822 errors (marked by at
+  least 3 of 5 clinicians), 629 critical targets. Recall at 10% cannot exceed 78.2%.
+- **E3**: not built. Claude Sonnet 5.5, Qwen3-8B and Gemma-3-27B each write a note for the 111
+  transcripts of E1 and E2 (`notecheck/write_notes.py`, 333 notes). `notecheck/build_e3.py` then
+  plants errors in those notes with the fixed templates of `devset.py`. A trial on stand-in
+  notes gave about 5 planted errors per note.
+- **Development set**: four planted-error types (wrong value, negation, attribution, not
+  mentioned). Scored as errors detected with at most 5% of controls flagged.
+
+## Results so far
+
+Recall of target errors, top 10% reviewed, 95% bootstrap interval:
+
+| System | E1 | E2 |
+|---|---|---|
+| Claude Sonnet 5.5, prompt v2 | 45.9% (33.3 to 62.7) | running |
+| MiniCheck-7B | 47.5% (34.4 to 58.3) | 39.1% (35.0 to 43.2) |
+| Word-overlap floor | 12.0% (4.4 to 20.7) | 15.4% (12.5 to 18.4) |
+
+Development set, planted errors detected:
+
+| Error type | Qwen3-8B prompt v1 (untrained) | MiniCheck-7B | Word overlap |
+|---|---|---|---|
+| Attribution | 2 of 22 | 3 of 22 | 0 of 22 |
+| Negation | 5 of 12 | 6 of 12 | 0 of 12 |
+| Wrong value | 9 of 25 | 15 of 25 | 0 of 25 |
+| Not mentioned | 26 of 60 | 41 of 60 | 10 of 60 |
+| All | 42 of 119 | 65 of 119 | 10 of 119 |
+
+Claude Sonnet 5.5 (prompt v1, effort high) on the same set: attribution 3 of 22, negation 10 of 12,
+wrong value 16 of 25, not mentioned 43 of 60, all 72 of 119. Cost $2.94 for 1,770 requests.
+Prompt v2 (evidence turn, then rating): attribution 4, negation 10, wrong value 17, not mentioned 44,
+all 75 of 119, about $2.31. **v2 is Claude's final prompt**, pinned in `FINAL_PROMPTS` in
+`notecheck/baselines/run.py`; a test run refuses any other prompt, and a prompted system with no
+pinned prompt (Qwen so far) cannot run on a test set.
+
+What this says: MiniCheck finds missing content but not content that is present and distorted
+(attribution, negation, inference). That is the gap the counterfactual training targets. The
+untrained base model starts 23 errors behind MiniCheck on the development set.
+
+## Known problems
+
+- **Development-set labels are noisy.** Claude Sonnet 5.5 rates 13 of the 22 planted attribution
+  errors as supported: the template edited one patient turn but the fact is stated in another.
+  It also rates 8 control sentences above 85; the reference note states things the transcript
+  does not. The set stays frozen. `build_e3.py` uses a stricter attribution template (the fact
+  must occur only in the edited turn); a counterfactual generator needs the same check.
+- **Qwen prompt v2 is broken**: it rates every sentence 100. Do not run it in full.
+- **Qwen3-8B gives coarse scores**: 290 of 354 development sentences are rated exactly 0, and
+  its five sampled ratings are identical for 331 of 354.
+- **Not run anywhere**: AlignScore (its scorer class is untested).
+- **Claude on E1 is level with MiniCheck**: difference -1.6 points (interval -11.4 to +14.9),
+  so on E1 H2 is close to the same bar as H1. Do not change training or tuning because of a
+  test result; tune on the development set only.
+- **Not built**: the counterfactual generator with neutral edits, E3, the training script, the
+  shortcut probe. The 111 Claude notes for E3 are in `data/e3/notes_claude.jsonl`; E3 is built
+  once the Qwen3-8B and Gemma-3-27B notes are there too.
+- **GPU notes**: Qwen3-8B runs on a 15 GB T4 in 4-bit, half precision. MiniCheck-7B has run on
+  Colab. Colab free sessions die when the tab disconnects; Kaggle "Save & Run All" does not.
+
+## Who does what, in order
+
+Each list is in the order the tasks should be done. "Waits on" names what must exist first.
+
+### Sumisha: evaluation, prompts, analysis
+
+1. Fix or drop Qwen prompt v2 (read its raw replies on three development sentences).
+2. Run Claude Sonnet 5.5 on the development set.
+3. Select the final prompt for each prompted baseline on the development set and commit them.
+4. Write the Claude notes for E3 (`write_notes --model claude`), then build E3 with
+   `build_e3` from all three models' notes, commit it and do not rebuild. Waits on Bram's 3.
+5. Run Claude Sonnet 5.5 once on E1, E2 and E3. Waits on 3 and 4.
+6. Score every system: intervals, H1 and H2 decisions, Holm correction. Waits on Bram's and
+   Aryan's score files.
+7. Error analysis by error type, then assemble the report and slides.
+
+### Bram: counterfactual data, probe, baseline runs
+
+1. Write the counterfactual generator with neutral edits.
+2. Generate the training data from the 133-visit pool into `data/train/` and commit it.
+3. Write the Qwen3-8B and Gemma-3-27B notes for E3 (`write_notes --model hf`) and commit them
+   under `data/e3/`.
+4. Run AlignScore on the development set (its scorer class is untested; expect fixes).
+5. Build the shortcut probe.
+6. Run AlignScore and prompted Qwen3-8B once on E1, E2 and E3, and MiniCheck once on E3.
+   Waits on Sumisha's 3 and 4.
+7. Run experiment 3 (shortcut probe) and send the outputs to Sumisha.
+
+### Aryan: fine-tuning and the trained checker
+
+1. Write the QLoRA training script for Qwen3-8B and debug it on `data/train/pilot_*`.
+2. Add a scoring script that writes the score file format above; check it on the development set.
+3. Train the first checker on Bram's data. Waits on Bram's 2.
+4. Train the other two data variants.
+5. Tune on the development set only, then commit code, configs and the chosen checkpoints.
+6. Run each trained checker once on E1, E2 and E3. Waits on Sumisha's 4.
+7. Run experiments 1 and 2 (training data, neutral edits) and send the outputs to Sumisha.
+
+### Timeline (14 days)
+
+| Days | Sumisha | Bram | Aryan |
+|---|---|---|---|
+| 1 to 2 | 1, 2 | 1 | 1, 2 |
+| 3 to 5 | 3 | 2, 3, 4 | 3 |
+| 6 to 8 | 4 | 5 | 4, 5 |
+| 9 to 10 | 5, 6 | 6, 7 | 6, 7 |
+| 11 to 14 | 7 | Report sections | Report sections |
+
+If we fall behind, cut in this order: stretch experiments 4 to 6, the per-model breakdown of E3,
+then the data variants down to one. Never the baselines or the single frozen test run.
+
+## Working conventions
+
+- Put new score files of record under `results/dev/` or `results/test/` and commit them with the
+  report that `dev_eval` or `evaluate` wrote.
+- New training data goes under `data/train/` with a counts file, built from the training pool only.
+- Work on a branch and open a pull request; do not force-push `main`.
+- Never commit API keys or tokens. Each person sets their own key in their own environment.
