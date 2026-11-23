@@ -61,3 +61,31 @@ its repository plus its checkpoint.
 Prompt candidates live in `notecheck/baselines/prompts.py` (up to five per system, chosen on
 development data). A test run uses `--test-set e1` or `e2` and refuses to overwrite an existing
 output.
+
+## Trained checker (QLoRA on Qwen3-8B)
+
+`notecheck/checker/` fine-tunes Qwen3-8B with LoRA on a 4-bit base. The model sees the same
+system prompt and numbered transcript as the prompted baselines and answers one word, "Yes"
+(supported) or "No". The score is P(No) from a single forward pass, so it is continuous.
+Training data must come from the 133-visit training pool; `checker.data.load` refuses any
+other visit. Ten percent of the training visits are held out for validation; the development
+set is not read during training.
+
+Extra packages where it runs: `torch transformers accelerate bitsandbytes peft`.
+
+```bash
+# debug run: a few steps on 64 examples
+.venv/bin/python -m notecheck.checker.train --statements data/train/pilot_statements.jsonl \
+  --transcripts data/train/pilot_transcripts.jsonl --out runs/checker/debug --max-steps 20 --limit 64
+# full run on the pilot data
+.venv/bin/python -m notecheck.checker.train --statements data/train/pilot_statements.jsonl \
+  --transcripts data/train/pilot_transcripts.jsonl --out runs/checker/pilot
+# score the development set with the trained adapter, then report
+.venv/bin/python -m notecheck.baselines.run --system checker --adapter runs/checker/pilot/adapter \
+  --statements data/dev/dev_statements.jsonl --transcripts data/dev/dev_transcripts.jsonl \
+  --out runs/dev/checker_pilot.jsonl
+.venv/bin/python -m notecheck.dev_eval --scores runs/dev/checker_pilot.jsonl --scores results/dev/minicheck_dev.jsonl
+```
+
+Pilot prompts are 1,641 tokens at the median and 3,726 at most (Qwen3 tokenizer), about
+5.8M tokens per epoch, so a full epoch needs an A100-class GPU; a T4 is enough for the debug run.

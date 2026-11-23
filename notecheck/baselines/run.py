@@ -39,12 +39,17 @@ def build(a) -> common.Scorer:
     if a.system == "alignscore":
         from .factcheckers import AlignScoreScorer
         return AlignScoreScorer(a.alignscore_ckpt)
+    if a.system == "checker":
+        if not a.adapter:
+            raise SystemExit("--system checker needs --adapter (the trained LoRA adapter directory)")
+        from ..checker.score import CheckerScorer
+        return CheckerScorer(a.adapter, load_in_4bit=not a.no_4bit)
     raise ValueError(a.system)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--system", required=True, choices=["claude", "qwen", "minicheck", "alignscore", "lexical"])
+    ap.add_argument("--system", required=True, choices=["claude", "qwen", "minicheck", "alignscore", "lexical", "checker"])
     ap.add_argument("--test-set", choices=common.TEST_SETS)
     ap.add_argument("--statements")
     ap.add_argument("--transcripts")
@@ -54,7 +59,8 @@ def main() -> None:
     ap.add_argument("--parallel", type=int, default=1, help="Claude only: statements of a visit scored side by side")
     ap.add_argument("--alignscore-ckpt")
     ap.add_argument("--hf-model", default="Qwen/Qwen3-8B", help="qwen only")
-    ap.add_argument("--no-4bit", action="store_true", help="qwen only: load without 4-bit quantisation")
+    ap.add_argument("--no-4bit", action="store_true", help="qwen and checker: load without 4-bit quantisation")
+    ap.add_argument("--adapter", help="checker only: directory of the trained LoRA adapter")
     ap.add_argument("--limit", type=int, help="development only: score just the first N visits")
     ap.add_argument("--resume", action="store_true", help="continue an interrupted run of the same system")
     a = ap.parse_args()
