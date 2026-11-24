@@ -1,7 +1,7 @@
 # Clinical note checker: team context
 
 Read this first. It tells a new session what the project is, what is done, what must not be
-touched, and who owns what. Status as of 21 November 2026.
+touched, and who owns what. Status as of 23 November 2026.
 
 ## Project
 
@@ -106,7 +106,7 @@ Recall of target errors, top 10% reviewed, 95% bootstrap interval:
 
 | System | E1 | E2 |
 |---|---|---|
-| Claude Sonnet 5.5, prompt v2 | 45.9% (33.3 to 62.7) | running |
+| Claude Sonnet 5.5, prompt v2 | 45.9% (33.3 to 62.7) | 53.8% (49.8 to 58.2) |
 | MiniCheck-7B | 47.5% (34.4 to 58.3) | 39.1% (35.0 to 43.2) |
 | Word-overlap floor | 12.0% (4.4 to 20.7) | 15.4% (12.5 to 18.4) |
 
@@ -143,7 +143,8 @@ untrained base model starts 23 errors behind MiniCheck on the development set.
   its five sampled ratings are identical for 331 of 354.
 - **Not run anywhere**: AlignScore (its scorer class is untested).
 - **Claude on E1 is level with MiniCheck**: difference -1.6 points (interval -11.4 to +14.9),
-  so on E1 H2 is close to the same bar as H1. Do not change training or tuning because of a
+  so on E1 H2 is close to the same bar as H1. On E2 Claude is 14.7 points above MiniCheck
+  (interval 11.2 to 18.5), so there H2 is the harder bar. Do not change training or tuning because of a
   test result; tune on the development set only.
 - **Not built**: the counterfactual generator with neutral edits, E3, the training script, the
   shortcut probe. The 111 Claude notes for E3 are in `data/e3/notes_claude.jsonl`; E3 is built
