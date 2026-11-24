@@ -124,8 +124,16 @@ Claude Sonnet 5.5 (prompt v1, effort high) on the same set: attribution 3 of 22,
 wrong value 16 of 25, not mentioned 43 of 60, all 72 of 119. Cost $2.94 for 1,770 requests.
 Prompt v2 (evidence turn, then rating): attribution 4, negation 10, wrong value 17, not mentioned 44,
 all 75 of 119, about $2.31. **v2 is Claude's final prompt**, pinned in `FINAL_PROMPTS` in
-`notecheck/baselines/run.py`; a test run refuses any other prompt, and a prompted system with no
-pinned prompt (Qwen so far) cannot run on a test set.
+`notecheck/baselines/run.py`; a test run refuses any other prompt. **Qwen3-8B's final prompt is v1**:
+v2 rates every sentence 100, so it is dropped rather than fixed. A prompted system with no pinned
+prompt cannot run on a test set.
+
+Error analysis (`notecheck/error_analysis.py`, results in `results/test/error_analysis_e*.json`):
+on E1 MiniCheck catches more hallucinations than Claude (67.6% against 48.5% of 68), and the two
+are level on misunderstandings and inferences. On E2 Claude's lead grows with clinician agreement:
+71.8% against 51.8% on the 110 statements all five clinicians marked critical, and about level
+(7.9% against 9.6%) on those only one marked. `notecheck/final_scores.py --ours <name>` scores every
+system and gives the H1 and H2 decisions once the checker's score files exist.
 
 What this says: MiniCheck finds missing content but not content that is present and distorted
 (attribution, negation, inference). That is the gap the counterfactual training targets. The

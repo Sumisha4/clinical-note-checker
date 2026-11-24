@@ -19,6 +19,7 @@ from . import common
 # A test run uses this prompt; a prompted system with no entry cannot run on a test set.
 FINAL_PROMPTS = {
     "claude": "v2",      # 75 of 119 planted errors against 72 for v1, 21 November 2026
+    "qwen": "v1",        # v2 rates every development sentence 100 and is dropped; 42 of 119, 24 November 2026
 }
 PROMPTED = {"claude", "qwen"}
 

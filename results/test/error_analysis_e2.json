@@ -1,0 +1,217 @@
+{
+ "set": "E2",
+ "budget_pct": 10,
+ "statements": 4922,
+ "systems": {
+  "claude": {
+   "any error": {
+    "n": 822,
+    "recall": 0.48175182481751827
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.0787321063394683
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.21712538226299694
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.41583333333333333
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.615296803652968
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.7181818181818181
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.5381558028616852
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.5476190476190477
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.5486111111111112
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.5877192982456141
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.44565217391304346
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.6194444444444445
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.4367816091954023
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.5714285714285714
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.5566037735849056
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.49528301886792453
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.6022727272727273
+   }
+  },
+  "minicheck": {
+   "any error": {
+    "n": 822,
+    "recall": 0.3613138686131387
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.09611451942740286
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.15902140672782875
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.2833333333333333
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.4748858447488584
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.5181818181818182
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.39109697933227344
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.31746031746031744
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.3888888888888889
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.49122807017543857
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.36231884057971014
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.43333333333333335
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.4482758620689655
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.4155844155844156
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.2830188679245283
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.24528301886792453
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.4772727272727273
+   }
+  },
+  "lexical": {
+   "any error": {
+    "n": 822,
+    "recall": 0.147199746571455
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.12372003239441308
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.14692171143222124
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.10083182640144665
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.19093859149347273
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.22646720368239356
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.15417566273858158
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.09885473176612418
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.1235684147076552
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.09365185114685448
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.11604685902979793
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.2965641952983725
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.07158446093408992
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.06932669500481436
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.25179978846088236
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.20143983076870586
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.24264343251685025
+   }
+  }
+ }
+}
