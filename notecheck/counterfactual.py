@@ -6,8 +6,10 @@ person, changed in value, or unmentioned. The note keeps its wording and the lab
 equal number of neutral edits paraphrase a supporting turn without changing its facts, so that
 an edited turn is not by itself a sign of an error.
 
-Only the 133 ACI-Bench training-pool visits are used (CLAUDE.md rule 6). The rewriting model is
-Llama-3.3-70B, used for nothing else, so no compared system shapes the training data.
+Sources (notecheck/train_sources.py): the 133 ACI-Bench training-pool visits (CLAUDE.md rule 6),
+MTS-Dialog and MedSynth, with near-duplicates of E1, E2 and development transcripts removed. Every
+row carries its "source". The rewriting model is Llama-3.3-70B, used for nothing else, so no
+compared system shapes the training data.
 
 A statement is used only if at least two of its content words occur in exactly one turn: that
 turn carries the fact, so editing it changes what the transcript supports (the strict check of
@@ -36,7 +38,6 @@ transcripts are then unused. Model replies are cached in --cache, so an interrup
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import json
 import random
@@ -44,13 +45,15 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .devset import (ROOT, SEED, _turns_with, content_words, note_sentences, number_word,
-                     training_pool_rows, words)
-from .transcripts import aci_turns
+from .devset import ROOT, SEED, _turns_with, content_words, note_sentences, number_word, words
+from . import train_sources
 
 OUT_DIR = ROOT / "data/train"
 ERROR_TYPES = ("wrong_value", "negation", "attribution", "not_mentioned")
 PER_VISIT_PER_TYPE = 4          # as the pilot data
+# MedSynth notes are long (about 30 edits a visit at 4 per type), so 1 per type keeps the total near the
+# plan's estimate of 30,000 to 40,000 labelled pairs and the GPU job to about a day
+PER_TYPE_BY_SOURCE = {"aci": 4, "mts": 4, "medsynth": 1}
 CONTROLS_PER_EDIT = 2
 ATTEMPTS = 3                    # first greedy, then sampled
 
@@ -253,18 +256,20 @@ def _read_cache(path: Path | None) -> dict:
         return {r["key"]: r["reply"] for r in map(json.loads, filter(str.strip, f))}
 
 
-def generate(visits: list[dict], rewriter, cache_path: Path | None, per_type: int = PER_VISIT_PER_TYPE,
+def generate(visits: list[dict], rewriter, cache_path: Path | None, per_type: int | None = None,
              seed: int = SEED + 2, attempts: int = ATTEMPTS) -> tuple[list[dict], Counter, dict]:
     """Rewrite each task's turn until a rewrite passes its check. Returns accepted edits and counts."""
     rng = random.Random(seed)
     cache = _read_cache(cache_path)
     stats: Counter = Counter(visits=len(visits))
     turns_of, pending = {}, []
-    for v in sorted(visits, key=lambda r: r["encounter_id"]):
-        turns = aci_turns(v["dialogue"])
-        turns_of[v["encounter_id"]] = turns
-        for t in tasks_for_visit(v["encounter_id"], v["note"], turns, rng, per_type):
+    for v in sorted(visits, key=lambda r: r["id"]):
+        turns = v["turns"]
+        turns_of[v["id"]] = turns
+        k = per_type or PER_TYPE_BY_SOURCE.get(v["source"], PER_VISIT_PER_TYPE)
+        for t in tasks_for_visit(v["id"], v["note"], turns, rng, k):
             stats[f"tried_{t['type']}"] += 1
+            stats[f"tried_source_{v['source']}"] += 1
             pending.append(t)
     accepted = []
     out = open(cache_path, "a", encoding="utf-8") if cache_path else None
@@ -304,7 +309,8 @@ def generate(visits: list[dict], rewriter, cache_path: Path | None, per_type: in
 
 
 def assemble(accepted: list[dict], turns_of: dict, notes: dict, stats: Counter, seed: int = SEED + 2,
-             tag: str = "cf") -> tuple[list[dict], list[dict], dict]:
+             tag: str = "cf", source_of: dict | None = None) -> tuple[list[dict], list[dict], dict]:
+    source_of = source_of or {}
     rng = random.Random(seed + 1)
     statements, transcripts = [], []
     for a in sorted(accepted, key=lambda a: (a["visit"], a["type"], a["j"])):
@@ -315,9 +321,11 @@ def assemble(accepted: list[dict], turns_of: dict, notes: dict, stats: Counter, 
         edited[i]["text"] = a["new_text"]
         is_error = a["type"] != "neutral"
         desc = f"turn {i + 1} rewritten ({a['type']})"
-        transcripts.append({"visit_id": tid, "set": tag.upper(), "base_visit": vid, "template": a["type"],
+        src = source_of.get(vid, "aci")
+        stats[f"edited_source_{src}"] += 1
+        transcripts.append({"visit_id": tid, "set": tag.upper(), "base_visit": vid, "source": src, "template": a["type"],
                             "edit": desc, "original_turn": old_text, "turns": edited})
-        statements.append({"id": f"{tag.upper()}-{tid}-t", "set": tag.upper(), "visit_id": tid, "base_visit": vid,
+        statements.append({"id": f"{tag.upper()}-{tid}-t", "set": tag.upper(), "visit_id": tid, "base_visit": vid, "source": src,
                            "statement": a["statement"], "is_error": is_error, "error_type": a["type"],
                            "edit": desc, "evidence_turns": [] if a["type"] == "not_mentioned" else [i + 1]})
         stats[f"edited_{a['type']}"] += 1
@@ -326,7 +334,7 @@ def assemble(accepted: list[dict], turns_of: dict, notes: dict, stats: Counter, 
         rng.shuffle(pool)
         for c_i, c in enumerate(pool[:CONTROLS_PER_EDIT], 1):
             statements.append({"id": f"{tag.upper()}-{tid}-c{c_i}", "set": tag.upper(), "visit_id": tid,
-                               "base_visit": vid, "statement": c, "is_error": False, "error_type": "control",
+                               "base_visit": vid, "source": src, "statement": c, "is_error": False, "error_type": "control",
                                "edit": "", "evidence_turns": []})
             stats["controls"] += 1
     stats["statements"] = len(statements)
@@ -350,34 +358,43 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--cache", default="runs/cf/cache.jsonl", help="model replies; an interrupted run resumes")
     ap.add_argument("--out-dir", default=str(OUT_DIR))
-    ap.add_argument("--per-type", type=int, default=PER_VISIT_PER_TYPE)
-    ap.add_argument("--limit-visits", type=int, help="first N training visits only (smoke test)")
+    ap.add_argument("--tag", default="cf", help="output file prefix: <tag>_statements.jsonl, ...")
+    ap.add_argument("--per-type", type=int, help=f"edits per error type per visit; default {PER_TYPE_BY_SOURCE}")
+    ap.add_argument("--sources", default="aci,mts,medsynth", help="comma-separated: aci, mts, medsynth")
+    ap.add_argument("--limit-visits", type=int, help="first N visits of each source only (smoke test)")
     ap.add_argument("--dry-run", action="store_true", help="print the first prompts and counts; call no model")
     a = ap.parse_args()
 
-    csv.field_size_limit(10**9)
-    visits = sorted(training_pool_rows(), key=lambda r: r["encounter_id"])[: a.limit_visits]
+    visits, source_counts = train_sources.load(tuple(a.sources.split(",")))
+    if a.limit_visits:
+        visits = [v for s in a.sources.split(",") for v in [x for x in visits if x["source"] == s][: a.limit_visits]]
     if a.dry_run:
         rng = random.Random(SEED + 2)
         n = Counter()
+        shown = set()
         for v in visits:
-            turns = aci_turns(v["dialogue"])
-            ts = tasks_for_visit(v["encounter_id"], v["note"], turns, rng, a.per_type)
+            turns = v["turns"]
+            ts = tasks_for_visit(v["id"], v["note"], turns, rng,
+                                 a.per_type or PER_TYPE_BY_SOURCE.get(v["source"], PER_VISIT_PER_TYPE))
             n.update(t["type"] for t in ts)
-            if v is visits[0]:
-                for t in ts[:: max(1, len(ts) // 5)][:5]:
+            n.update("source_" + v["source"] for t in ts)
+            if v["source"] not in shown and ts:
+                shown.add(v["source"])
+                for t in ts[:: max(1, len(ts) // 3)][:3]:
                     print("=" * 80, t["type"], "| turn", t["turn"] + 1, "| unique:", t["unique"])
                     print(prompt(t, turns)[1]["content"])
-        print(json.dumps({"visits": len(visits), "tasks": dict(n), "total": sum(n.values())}, indent=1))
+        total = sum(v for k, v in n.items() if not k.startswith("source_"))
+        print(json.dumps({**source_counts, "tasks": dict(n), "total": total}, indent=1))
         return
     rewriter = HFRewriter(a.model, load_in_4bit=not a.no_4bit, batch_size=a.batch_size)
     cache = Path(a.cache)
     cache.parent.mkdir(parents=True, exist_ok=True)
     accepted, stats, turns_of = generate(visits, rewriter, cache, per_type=a.per_type)
     stats["model"] = a.model
-    notes = {v["encounter_id"]: v["note"] for v in visits}
-    st, tr, counts = assemble(accepted, turns_of, notes, stats)
-    write(st, tr, counts, Path(a.out_dir))
+    stats.update(source_counts)
+    notes = {v["id"]: v["note"] for v in visits}
+    st, tr, counts = assemble(accepted, turns_of, notes, stats, tag=a.tag, source_of={v["id"]: v["source"] for v in visits})
+    write(st, tr, counts, Path(a.out_dir), tag=a.tag)
     print(json.dumps(counts, indent=1))
 
 

@@ -17,7 +17,9 @@ NOTE = "\n".join([
     "PLAN",
     "Start albuterol 2 puffs every 6 hours as needed.",
 ])
-VISIT = {"encounter_id": "D2N900", "dialogue": DIALOGUE, "note": NOTE}
+from notecheck.transcripts import aci_turns
+
+VISIT = {"id": "D2N900", "source": "aci", "turns": aci_turns(DIALOGUE), "note": NOTE}
 
 
 def task(type_, statement, unique):
