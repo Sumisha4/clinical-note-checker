@@ -1,0 +1,217 @@
+{
+ "set": "E1",
+ "budget_pct": 10,
+ "statements": 2072,
+ "systems": {
+  "claude": {
+   "any error": {
+    "n": 171,
+    "recall": 0.3567251461988304
+   },
+   "severity: High": {
+    "n": 61,
+    "recall": 0.45901639344262296
+   },
+   "severity: Low": {
+    "n": 98,
+    "recall": 0.3673469387755102
+   },
+   "severity: NMR": {
+    "n": 31,
+    "recall": 0.3225806451612903
+   },
+   "target (high severity)": {
+    "n": 61,
+    "recall": 0.45901639344262296
+   },
+   "type x severity: Hallucination / High": {
+    "n": 20,
+    "recall": 0.7
+   },
+   "type x severity: Hallucination / Low": {
+    "n": 35,
+    "recall": 0.5714285714285714
+   },
+   "type x severity: Hallucination / NMR": {
+    "n": 28,
+    "recall": 0.35714285714285715
+   },
+   "type x severity: Inference / High": {
+    "n": 16,
+    "recall": 0.3125
+   },
+   "type x severity: Inference / Low": {
+    "n": 44,
+    "recall": 0.3181818181818182
+   },
+   "type x severity: Inference / NMR": {
+    "n": 4,
+    "recall": 0.25
+   },
+   "type x severity: Misunderstanding / High": {
+    "n": 28,
+    "recall": 0.42857142857142855
+   },
+   "type x severity: Misunderstanding / Low": {
+    "n": 29,
+    "recall": 0.3103448275862069
+   },
+   "type x severity: Misunderstanding / NMR": {
+    "n": 1,
+    "recall": 0.0
+   },
+   "type: Hallucination": {
+    "n": 68,
+    "recall": 0.4852941176470588
+   },
+   "type: Inference": {
+    "n": 62,
+    "recall": 0.3064516129032258
+   },
+   "type: Misunderstanding": {
+    "n": 57,
+    "recall": 0.3508771929824561
+   }
+  },
+  "minicheck": {
+   "any error": {
+    "n": 171,
+    "recall": 0.4093567251461988
+   },
+   "severity: High": {
+    "n": 61,
+    "recall": 0.47540983606557374
+   },
+   "severity: Low": {
+    "n": 98,
+    "recall": 0.3877551020408163
+   },
+   "severity: NMR": {
+    "n": 31,
+    "recall": 0.6451612903225806
+   },
+   "target (high severity)": {
+    "n": 61,
+    "recall": 0.47540983606557374
+   },
+   "type x severity: Hallucination / High": {
+    "n": 20,
+    "recall": 0.6
+   },
+   "type x severity: Hallucination / Low": {
+    "n": 35,
+    "recall": 0.8
+   },
+   "type x severity: Hallucination / NMR": {
+    "n": 28,
+    "recall": 0.7142857142857143
+   },
+   "type x severity: Inference / High": {
+    "n": 16,
+    "recall": 0.4375
+   },
+   "type x severity: Inference / Low": {
+    "n": 44,
+    "recall": 0.29545454545454547
+   },
+   "type x severity: Inference / NMR": {
+    "n": 4,
+    "recall": 0.5
+   },
+   "type x severity: Misunderstanding / High": {
+    "n": 28,
+    "recall": 0.4642857142857143
+   },
+   "type x severity: Misunderstanding / Low": {
+    "n": 29,
+    "recall": 0.20689655172413793
+   },
+   "type x severity: Misunderstanding / NMR": {
+    "n": 1,
+    "recall": 0.0
+   },
+   "type: Hallucination": {
+    "n": 68,
+    "recall": 0.6764705882352942
+   },
+   "type: Inference": {
+    "n": 62,
+    "recall": 0.3225806451612903
+   },
+   "type: Misunderstanding": {
+    "n": 57,
+    "recall": 0.3333333333333333
+   }
+  },
+  "lexical": {
+   "any error": {
+    "n": 171,
+    "recall": 0.15465587044534415
+   },
+   "severity: High": {
+    "n": 61,
+    "recall": 0.11954602774274906
+   },
+   "severity: Low": {
+    "n": 98,
+    "recall": 0.19544740973312402
+   },
+   "severity: NMR": {
+    "n": 31,
+    "recall": 0.0
+   },
+   "target (high severity)": {
+    "n": 61,
+    "recall": 0.11954602774274906
+   },
+   "type x severity: Hallucination / High": {
+    "n": 20,
+    "recall": 0.09307692307692308
+   },
+   "type x severity: Hallucination / Low": {
+    "n": 35,
+    "recall": 0.11032967032967034
+   },
+   "type x severity: Hallucination / NMR": {
+    "n": 28,
+    "recall": 0.0
+   },
+   "type x severity: Inference / High": {
+    "n": 16,
+    "recall": 0.0625
+   },
+   "type x severity: Inference / Low": {
+    "n": 44,
+    "recall": 0.25664335664335663
+   },
+   "type x severity: Inference / NMR": {
+    "n": 4,
+    "recall": 0.0
+   },
+   "type x severity: Misunderstanding / High": {
+    "n": 28,
+    "recall": 0.15824175824175826
+   },
+   "type x severity: Misunderstanding / Low": {
+    "n": 29,
+    "recall": 0.13793103448275862
+   },
+   "type x severity: Misunderstanding / NMR": {
+    "n": 1,
+    "recall": 0.0
+   },
+   "type: Hallucination": {
+    "n": 68,
+    "recall": 0.08416289592760182
+   },
+   "type: Inference": {
+    "n": 62,
+    "recall": 0.19826302729528536
+   },
+   "type: Misunderstanding": {
+    "n": 57,
+    "recall": 0.14790823211875845
+   }
+  }
+ }
+}

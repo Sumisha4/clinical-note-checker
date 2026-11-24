@@ -258,4 +258,7 @@ def test_test_runs_use_only_the_pinned_final_prompt(monkeypatch, tmp_path, capsy
     out = str(tmp_path / "x.jsonl")
     assert run.FINAL_PROMPTS["claude"] == "v2"
     assert "cannot use v1" in main_with("--system", "claude", "--test-set", "e1", "--prompt", "v1", "--out", out)
+    assert run.FINAL_PROMPTS["qwen"] == "v1"
+    assert "cannot use v2" in main_with("--system", "qwen", "--test-set", "e1", "--prompt", "v2", "--out", out)
+    monkeypatch.setattr(run, "FINAL_PROMPTS", {"claude": "v2"})
     assert "no final prompt is pinned for qwen" in main_with("--system", "qwen", "--test-set", "e1", "--out", out)
