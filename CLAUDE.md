@@ -1,7 +1,7 @@
 # Clinical note checker: team context
 
 Read this first. It tells a new session what the project is, what is done, what must not be
-touched, and who owns what. Status as of 23 November 2026.
+touched, and who owns what. Status as of 23 November 2026 (evening). Deadline 3 December 2026.
 
 ## Project
 
@@ -146,9 +146,12 @@ untrained base model starts 23 errors behind MiniCheck on the development set.
   so on E1 H2 is close to the same bar as H1. On E2 Claude is 14.7 points above MiniCheck
   (interval 11.2 to 18.5), so there H2 is the harder bar. Do not change training or tuning because of a
   test result; tune on the development set only.
-- **Not built**: the counterfactual generator with neutral edits, E3, the training script, the
-  shortcut probe. The 111 Claude notes for E3 are in `data/e3/notes_claude.jsonl`; E3 is built
-  once the Qwen3-8B and Gemma-3-27B notes are there too.
+- **Not built**: E3 and the shortcut probe. The 111 Claude notes for E3 are in
+  `data/e3/notes_claude.jsonl`; E3 is built once the Qwen3-8B and Gemma-3-27B notes are there too.
+- **In review**: the counterfactual generator with neutral edits (PR #3: `notecheck/counterfactual.py`,
+  `notecheck/train_sources.py`, `cluster/burst/generate_cf.sbatch`); its data is not generated yet.
+  The QLoRA checker is on `aryan/qlora-checker`; trained on the pilot template data it finds 82 of
+  119 development errors (optimistic: the development set uses the same templates).
 - **GPU notes**: Qwen3-8B runs on a 15 GB T4 in 4-bit, half precision. MiniCheck-7B has run on
   Colab. Colab free sessions die when the tab disconnects; Kaggle "Save & Run All" does not.
 
@@ -190,18 +193,26 @@ Each list is in the order the tasks should be done. "Waits on" names what must e
 6. Run each trained checker once on E1, E2 and E3. Waits on Sumisha's 4.
 7. Run experiments 1 and 2 (training data, neutral edits) and send the outputs to Sumisha.
 
-### Timeline (14 days)
+### Schedule to the deadline: 3 December 2026
 
-| Days | Sumisha | Bram | Aryan |
+Done: Sumisha 2 and 5 for E1 and E2 (Claude), the Claude notes for E3, Claude's final prompt (v2);
+Bram 1 (generator, PR #3); Aryan 1 and 2 (training and scoring scripts, on his branch).
+
+| Date | Sumisha | Aryan | Bram |
 |---|---|---|---|
-| 1 to 2 | 1, 2 | 1 | 1, 2 |
-| 3 to 5 | 3 | 2, 3, 4 | 3 |
-| 6 to 8 | 4 | 5 | 4, 5 |
-| 9 to 10 | 5, 6 | 6, 7 | 6, 7 |
-| 11 to 14 | 7 | Report sections | Report sections |
+| 24 Nov | Qwen prompt v2 log; pin Qwen's final prompt | `prep_cf.sh`; ACI-only generation job | Qwen3-8B E3 notes (Kaggle); Gemma-3-27B E3 notes (HPC) |
+| 25 Nov | Check the smoke-run rewrites | All-sources job, sized from the measured speed; train on `cf_aci_*` | AlignScore on the development set |
+| 26 to 27 Nov | Build E3, commit it; Claude on E3 | Loader fix for MTS-Dialog and MedSynth rows; train on full data | Shortcut probe |
+| 28 to 29 Nov | Report: method and data sections | Variants: with and without neutral edits (exp. 2), ANLI (exp. 1) | Qwen, AlignScore and MiniCheck test runs |
+| 30 Nov | Error analysis on E1 and E2 | Freeze checkpoints; each checker once on E1, E2, E3 | Experiment 3 outputs |
+| 1 Dec | Score every system: intervals, H1, H2, Holm | Experiment outputs to Sumisha | Report sections |
+| 2 Dec | Error analysis, report, slides | Report sections | Report sections |
+| 3 Dec | Submit | | |
 
-If we fall behind, cut in this order: stretch experiments 4 to 6, the per-model breakdown of E3,
-then the data variants down to one. Never the baselines or the single frozen test run.
+Cuts, decided now: stretch experiments 4 to 6 are dropped. If the all-sources generation job
+would take more than about 12 GPU hours at the speed the smoke run shows, use fewer MedSynth
+visits. If behind on 28 November, cut in this order: the per-model breakdown of E3, then the ANLI
+data variant (keep with and without neutral edits). Never the baselines or the single frozen test run.
 
 ## Working conventions
 
