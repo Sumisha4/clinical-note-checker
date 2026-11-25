@@ -23,7 +23,7 @@ from collections import Counter
 from pathlib import Path
 
 from .devset import (CONTROLS_PER_EDIT, FIRST_PERSON, TEMPLATES, _turns_with, content_words,
-                     note_sentences)
+                     note_sentences as dev_note_sentences, words)
 from .write_notes import transcripts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,6 +74,24 @@ def clean_note(note: str) -> str:
         line = re.sub(r"^\s*(?:#+|[-*•]|\d+[.)])\s*", "", line)      # heading marks, bullets, numbering
         lines.append(line.replace("**", "").replace("__", "").strip())
     return "\n".join(lines)
+
+
+def note_sentences(note: str) -> list[str]:
+    """The development-set splitter (``devset.note_sentences``) with one change: an all-capitals
+    line is a header only if it does not end like a sentence. Qwen3-8B writes whole notes in
+    capitals (24 Nov), and the development rule (any all-capitals line is a header) dropped all of
+    their sentences. No Claude note line is in capitals and ends in . ! or ?, so Claude's
+    sentences are unchanged."""
+    out = []
+    for line in note.replace("\r\n", "\n").split("\n"):
+        line = line.strip()
+        if not line or (line.upper() == line and not re.search(r"[.!?]$", line)):   # blank or header
+            continue
+        for s in re.split(r"(?<=[.!?])\s+(?=[A-Z•])", line):
+            s = s.strip()
+            if len(words(s)) >= 4:
+                out.append(s)
+    return list(dict.fromkeys(out))
 
 
 def slug(model: str) -> str:
