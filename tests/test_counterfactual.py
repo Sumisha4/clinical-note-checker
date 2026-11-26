@@ -112,3 +112,57 @@ def test_generate_retries_caches_and_assembles_in_the_pilot_format(tmp_path):
 def test_clean_strips_labels_and_quotes():
     assert cf.clean('patient: "no fever ."', "patient") == "no fever ."
     assert cf.clean("[4] patient: no fever .\n\nThis keeps the facts.", "patient") == "no fever ."
+
+
+def test_a_rewrite_cut_off_at_the_token_cap_is_rejected():
+    task = {"type": "neutral", "unique": ["wheezing", "night"], "statement": "Wheezing at night."}
+    old = "i get wheezing at night when i lie down"
+    assert cf.check(task, old, "so , i get wheezing at night when i lie down") is None
+    assert cf.check(task, old, cf.clean(cf.CUT_OFF + "so , i get wheezing at night when i", "patient")) \
+        == "cut off at the token cap"
+
+
+def test_hf_rewriter_flags_replies_that_reach_the_cap_and_keeps_order():
+    import torch
+
+    EOS, PAD = 1, 0
+
+    class Tok:
+        pad_token_id, eos_token_id = PAD, EOS
+
+        def apply_chat_template(self, m, **kw):
+            return m[1]["content"]
+
+        def __call__(self, texts, **kw):
+            n = max(len(t) for t in texts)
+            ids = torch.tensor([[PAD] * (n - len(t)) + [5] * len(t) for t in texts])
+
+            class Enc(dict):
+                def to(self, device):
+                    return self
+            return Enc(input_ids=ids)
+
+        def decode(self, row, skip_special_tokens=True):
+            return "x" * sum(int(t) not in (EOS, PAD) for t in row)
+
+    class Model:
+        device = "cpu"
+        generation_config = type("G", (), {"eos_token_id": [EOS, 9]})()
+
+        def generate(self, input_ids, max_new_tokens, **kw):
+            rows = []
+            for r in input_ids:
+                want = int((r != PAD).sum())              # a prompt of length L asks for L tokens
+                row = [7] * min(want, max_new_tokens)
+                row += [EOS] if want < max_new_tokens else []
+                rows.append(row)
+            w = max(map(len, rows))
+            rows = [r + [PAD] * (w - len(r)) for r in rows]
+            return torch.cat([input_ids, torch.tensor(rows)], dim=1)
+
+    rw = object.__new__(cf.HFRewriter)
+    rw.tok, rw.model, rw.batch_size, rw.max_new_tokens = Tok(), Model(), 2, 4
+    prompts = [[{}, {"content": "a" * n}] for n in (6, 2, 3, 1)]
+    out = rw.rewrite(prompts, attempt=0)
+    assert out[0].startswith(cf.CUT_OFF)                  # wanted 6 tokens, cap 4, no end token
+    assert out[1:] == ["xx", "xxx", "x"]                  # finished replies, in the input order
