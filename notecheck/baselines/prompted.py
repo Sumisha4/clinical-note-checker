@@ -82,8 +82,9 @@ class ClaudeBackend:
         self.name = f"{model}@{effort}"
         self.usage = {"requests": 0, "input": 0, "cache_write": 0, "cache_read": 0, "output": 0}
 
-    def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
-        resp = self.client.messages.create(
+    def params(self, transcript: str, statement: str, prompt: str) -> dict:
+        """The request body; the same for a direct request and for one in a message batch."""
+        return dict(
             model=self.model,
             max_tokens=self.max_tokens,
             output_config={"effort": self.effort},
@@ -94,7 +95,10 @@ class ClaudeBackend:
                 {"type": "text", "text": prompts.statement_block(statement, prompt)},
             ]}],
         )
-        u = resp.usage                               # billed tokens, for the cost line of the run
+
+    def record(self, resp) -> str | None:
+        """Add a reply's billed tokens to the run's usage; its text, or None if declined."""
+        u = resp.usage
         with self._lock:
             self.usage["requests"] += 1
             self.usage["input"] += u.input_tokens
@@ -104,6 +108,9 @@ class ClaudeBackend:
         if resp.stop_reason == "refusal":
             return None
         return "".join(b.text for b in resp.content if b.type == "text")
+
+    def sample(self, transcript: str, statement: str, prompt: str) -> str | None:
+        return self.record(self.client.messages.create(**self.params(transcript, statement, prompt)))
 
 
 class HFChatBackend:

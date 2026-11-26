@@ -58,6 +58,8 @@ def main() -> None:
     ap.add_argument("--no-4bit", action="store_true", help="qwen only: load without 4-bit quantisation")
     ap.add_argument("--limit", type=int, help="development only: score just the first N visits")
     ap.add_argument("--resume", action="store_true", help="continue an interrupted run of the same system")
+    ap.add_argument("--batch", action="store_true", help="Claude only: send the same requests through the "
+                    "Message Batches API (half price; results can take up to 24 hours)")
     a = ap.parse_args()
 
     if a.test_set and a.system in PROMPTED:
@@ -71,9 +73,12 @@ def main() -> None:
     elif a.prompt is None:
         a.prompt = "v1"
 
+    if a.batch and a.system != "claude":
+        ap.error("--batch is for Claude only")
     if a.test_set:
         st, tr = common.test_set_paths(a.test_set)
-        if Path(a.out).exists() and not a.resume:
+        from .claude_batch import state_path
+        if (Path(a.out).exists() or state_path(a.out).exists()) and not a.resume:
             sys.exit(f"{a.out} exists: each test set is run once per system. Use --resume only to "
                      "finish an interrupted run.")
     elif a.statements and a.transcripts:
@@ -87,7 +92,11 @@ def main() -> None:
         visits = visits[:a.limit]
     scorer = build(a)
     try:
-        n = common.run(scorer, visits, a.out)
+        if a.batch:
+            from . import claude_batch
+            n = claude_batch.run(scorer.backend, a.prompt, visits, a.out)
+        else:
+            n = common.run(scorer, visits, a.out)
         print(f"wrote {n} scores to {a.out}")
     finally:
         usage = getattr(getattr(scorer, "backend", None), "usage", None)
@@ -96,7 +105,7 @@ def main() -> None:
             if a.test_set:                           # kept beside the score file; a resumed run adds a new line
                 with open(Path(a.out).with_name(Path(a.out).stem + "_usage.jsonl"), "a") as f:
                     f.write(json.dumps({**usage, "prompt": a.prompt, "effort": a.effort,
-                                        "parallel": a.parallel}) + "\n")
+                                        "parallel": a.parallel, "batch": a.batch}) + "\n")
 
 
 if __name__ == "__main__":
