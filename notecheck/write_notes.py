@@ -6,7 +6,13 @@ prompt is the same for every model and is fixed here. Output: one JSON line per 
 
     python -m notecheck.write_notes --model claude --out data/e3/notes_claude.jsonl
     python -m notecheck.write_notes --model hf --hf-model Qwen/Qwen3-8B --out data/e3/notes_qwen.jsonl
-    python -m notecheck.write_notes --model hf --hf-model google/gemma-3-27b-it --out data/e3/notes_gemma.jsonl
+    python -m notecheck.write_notes --model hf --hf-model google/gemma-3-27b-it --dtype bfloat16 \
+        --out data/e3/notes_gemma.jsonl
+
+Both open models run in 4-bit. Qwen3-8B used float16 on a Kaggle T4 (no bfloat16 there); Gemma 3
+needs bfloat16, because its activations overflow in float16 (Colab L4). Run instructions are in
+cluster/kaggle/ and cluster/colab/. Generation stops at --max-new-tokens; a note that reaches it
+is reported as cut short.
 
 Writing a note is not a test run: no checker sees E1 or E2 labels here, only the transcripts.
 """
@@ -59,16 +65,18 @@ class ClaudeWriter:
 
 
 class HFWriter:
-    def __init__(self, model: str, load_in_4bit: bool = True, max_new_tokens: int = 1200):
+    def __init__(self, model: str, load_in_4bit: bool = True, max_new_tokens: int = 2048,
+                 dtype: str = "float16"):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.tok = AutoTokenizer.from_pretrained(model)
+        dtype = getattr(torch, dtype)
         kw = {}
         if load_in_4bit:
             from transformers import BitsAndBytesConfig
-            kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)
-        self.model = AutoModelForCausalLM.from_pretrained(model, device_map="auto", torch_dtype=torch.float16, **kw)
+            kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=dtype)
+        self.model = AutoModelForCausalLM.from_pretrained(model, device_map="auto", torch_dtype=dtype, **kw)
         self.max_new_tokens, self.name = max_new_tokens, model.split("/")[-1]
 
     def write(self, transcript: str) -> str | None:
@@ -85,7 +93,10 @@ class HFWriter:
         with torch.no_grad():                    # greedy: one fixed note per model and transcript
             gen = self.model.generate(**enc, do_sample=False, max_new_tokens=self.max_new_tokens,
                                       pad_token_id=self.tok.eos_token_id)
-        return self.tok.decode(gen[0][enc["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+        new = gen[0][enc["input_ids"].shape[1]:]
+        if len(new) >= self.max_new_tokens:
+            print(f"warning: note cut short at {self.max_new_tokens} new tokens", flush=True)
+        return self.tok.decode(new, skip_special_tokens=True).strip()
 
 
 def run(writer, out_path: str | Path, limit: int | None = None) -> int:
@@ -100,6 +111,7 @@ def run(writer, out_path: str | Path, limit: int | None = None) -> int:
         for t in transcripts()[:limit]:
             if t["visit_id"] in done:
                 continue
+            print(f"writing {t['visit_id']}", flush=True)
             note = writer.write(render(t["turns"]))
             if not note:
                 print(f"no note for {t['visit_id']} ({writer.name} declined or returned nothing)", flush=True)
@@ -116,10 +128,13 @@ def main() -> None:
     ap.add_argument("--model", required=True, choices=["claude", "hf"])
     ap.add_argument("--hf-model", default="Qwen/Qwen3-8B")
     ap.add_argument("--no-4bit", action="store_true")
+    ap.add_argument("--dtype", default="float16", choices=["float16", "bfloat16"])
+    ap.add_argument("--max-new-tokens", type=int, default=2048)
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, help="write only the first N notes (to check the output)")
     a = ap.parse_args()
-    writer = ClaudeWriter() if a.model == "claude" else HFWriter(a.hf_model, load_in_4bit=not a.no_4bit)
+    writer = ClaudeWriter() if a.model == "claude" else HFWriter(a.hf_model, load_in_4bit=not a.no_4bit,
+                                                                 max_new_tokens=a.max_new_tokens, dtype=a.dtype)
     print(f"wrote {run(writer, a.out, a.limit)} notes to {a.out}")
 
 
