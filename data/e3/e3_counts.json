@@ -1,0 +1,20 @@
+{
+ "controls": 2990,
+ "edited_attribution": 216,
+ "edited_claude-sonnet-5-5": 557,
+ "edited_gemma-3-27b-it": 483,
+ "edited_negation": 441,
+ "edited_not_mentioned": 660,
+ "edited_qwen3-8b": 467,
+ "edited_total": 1507,
+ "edited_wrong_value": 190,
+ "eligible_attribution": 256,
+ "eligible_negation": 1421,
+ "eligible_not_mentioned": 3549,
+ "eligible_wrong_value": 242,
+ "notes": 333,
+ "sentences_claude-sonnet-5-5": 5342,
+ "sentences_gemma-3-27b-it": 3103,
+ "sentences_qwen3-8b": 2521,
+ "statements": 4497
+}

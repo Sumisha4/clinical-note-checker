@@ -16,6 +16,7 @@ and do not rebuild after any checker has been run on it.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import re
@@ -165,6 +166,9 @@ def build(note_paths: list[str], out_dir: Path = OUT_DIR, allow_incomplete: bool
     short = {m: c for m, c in per_model.items() if c != len(turns_by_visit)}
     if short and not allow_incomplete:
         raise ValueError(f"every model needs a note for all {len(turns_by_visit)} transcripts; got {short}")
+    if Path(out_dir).resolve() == OUT_DIR.resolve() and (OUT_DIR / "e3_statements.jsonl").exists():
+        raise SystemExit("data/e3/ already holds the E3 of record: it is built once and not rebuilt. "
+                         "Use --out-dir for a trial build.")
     statements, out_transcripts, stats = plant(notes, turns_by_visit)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, items in (("e3_statements.jsonl", statements), ("e3_transcripts.jsonl", out_transcripts)):
@@ -172,7 +176,20 @@ def build(note_paths: list[str], out_dir: Path = OUT_DIR, allow_incomplete: bool
             for it in items:
                 f.write(json.dumps(it, ensure_ascii=False, sort_keys=True) + "\n")
     (out_dir / "e3_counts.json").write_text(json.dumps(stats, indent=1) + "\n")
+    write_manifest(out_dir, note_paths)
     return stats
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def write_manifest(out_dir: Path, note_paths: list[str]) -> None:
+    """Hashes of the built files and of the notes they came from; evaluate_e3 refuses a file that differs."""
+    files = [Path(p) for p in note_paths] + [Path(out_dir) / n for n in
+                                             ("e3_statements.jsonl", "e3_transcripts.jsonl", "e3_counts.json")]
+    (Path(out_dir) / "MANIFEST.json").write_text(json.dumps(
+        {"seed": SEED, "files": {f.name: {"sha256": sha256(f)} for f in files}}, indent=1) + "\n")
 
 
 if __name__ == "__main__":

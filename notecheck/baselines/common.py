@@ -13,7 +13,8 @@ from ..transcripts import render
 
 ROOT = Path(__file__).resolve().parents[2]
 EVAL = ROOT / "data/eval"
-TEST_SETS = ("e1", "e2")
+TEST_SETS = ("e1", "e2", "e3")
+E3 = ROOT / "data/e3"
 
 
 class Scorer(Protocol):
@@ -40,7 +41,8 @@ def load_items(statements_path: str | Path, transcripts_path: str | Path) -> lis
 
 
 def test_set_paths(name: str) -> tuple[Path, Path]:
-    return EVAL / f"{name}_statements.jsonl", EVAL / f"{name}_transcripts.jsonl"
+    d = E3 if name == "e3" else EVAL
+    return d / f"{name}_statements.jsonl", d / f"{name}_transcripts.jsonl"
 
 
 def run(scorer: Scorer, visits: Iterable[dict], out_path: str | Path, batch: int = 16) -> int:

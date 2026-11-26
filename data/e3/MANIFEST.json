@@ -1,0 +1,23 @@
+{
+ "seed": 20261120,
+ "files": {
+  "notes_claude.jsonl": {
+   "sha256": "77671dd7af1e9f155a3c520c4c57e52ac80d3ad2ad8ddc08b40136a23eea4895"
+  },
+  "notes_qwen.jsonl": {
+   "sha256": "c60fcd63b67d77e71c75e67c0a1c8f4e6be84602f9a838e7a85a4cf3d8c666ce"
+  },
+  "notes_gemma.jsonl": {
+   "sha256": "cbadf22d8923483e721ff274793c0b4ce0b51455de7b3074a61e251db225887b"
+  },
+  "e3_statements.jsonl": {
+   "sha256": "c49c748929f0ac950b34fb48439af3b769bfa8fe81093a71a575a7eeb5ac393b"
+  },
+  "e3_transcripts.jsonl": {
+   "sha256": "fd5060113bf2fc4c10d97d0c2fd474e013c263c2cc6701da93a1186db93841b1"
+  },
+  "e3_counts.json": {
+   "sha256": "adf5551ef496c8b34db57507e20997089cb9927ede462d39c78abe2ff0176905"
+  }
+ }
+}
