@@ -177,6 +177,8 @@ def _people(text: str) -> set[str]:
 
 def check(task: dict, old: str, new: str) -> str | None:
     """None if the rewrite does what its type asks; otherwise the reason it is rejected."""
+    if CUT_OFF.strip() in new:
+        return "cut off at the token cap"
     if not new or new.lower() == old.lower():
         return "unchanged or empty"
     low = 0.1 if task["type"] == "not_mentioned" else 0.4      # removing a fact may leave little
@@ -207,10 +209,20 @@ def check(task: dict, old: str, new: str) -> str | None:
 
 # ---- rewriting backends ----
 
-class HFRewriter:
-    """A local chat model through transformers, batched; greedy on the first attempt."""
+CUT_OFF = "[cut off at the token cap] "
 
-    def __init__(self, model: str, load_in_4bit: bool = True, batch_size: int = 16, max_new_tokens: int = 300):
+
+class HFRewriter:
+    """A local chat model through transformers, batched; greedy on the first attempt.
+
+    ``max_new_tokens`` is a ceiling, not a target: generation stops at the end-of-turn token, and
+    prompts are batched by length so a batch does not wait on one long turn. The longest ACI target
+    turn is 672 words (about 900 tokens), so 2,048 leaves room for a rewrite of up to twice that.
+    A reply that reaches the ceiling without ending is returned with the CUT_OFF prefix, and
+    ``check`` rejects it: a turn that stops halfway is a surface cue, not an edit (Bram, PR #3).
+    """
+
+    def __init__(self, model: str, load_in_4bit: bool = True, batch_size: int = 16, max_new_tokens: int = 2048):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -229,16 +241,23 @@ class HFRewriter:
     def rewrite(self, prompts: list[list[dict]], attempt: int) -> list[str]:
         import torch
 
-        out = []
-        for b in range(0, len(prompts), self.batch_size):
-            texts = [self.tok.apply_chat_template(m, add_generation_prompt=True, tokenize=False)
-                     for m in prompts[b: b + self.batch_size]]
-            enc = self.tok(texts, return_tensors="pt", padding=True).to(self.model.device)
+        texts = [self.tok.apply_chat_template(m, add_generation_prompt=True, tokenize=False) for m in prompts]
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))      # similar lengths share a batch
+        stops = self.model.generation_config.eos_token_id
+        stops = set(stops if isinstance(stops, list) else [stops]) | {self.tok.pad_token_id, self.tok.eos_token_id}
+        out: list[str | None] = [None] * len(texts)
+        for b in range(0, len(order), self.batch_size):
+            idx = order[b: b + self.batch_size]
+            enc = self.tok([texts[i] for i in idx], return_tensors="pt", padding=True).to(self.model.device)
             sample = {"do_sample": True, "temperature": 0.7, "top_p": 0.95} if attempt else {"do_sample": False}
             with torch.no_grad():
                 gen = self.model.generate(**enc, max_new_tokens=self.max_new_tokens,
                                           pad_token_id=self.tok.pad_token_id, **sample)
-            out += self.tok.batch_decode(gen[:, enc["input_ids"].shape[1]:], skip_special_tokens=True)
+            new = gen[:, enc["input_ids"].shape[1]:]
+            for i, row in zip(idx, new):
+                text = self.tok.decode(row, skip_special_tokens=True)
+                cut = len(row) >= self.max_new_tokens and not (set(row.tolist()) & stops)
+                out[i] = CUT_OFF + text if cut else text
         return out
 
 
@@ -356,6 +375,7 @@ def main() -> None:
     ap.add_argument("--model", default="meta-llama/Llama-3.3-70B-Instruct")
     ap.add_argument("--no-4bit", action="store_true")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--max-new-tokens", type=int, default=2048, help="ceiling per rewrite; a reply reaching it is rejected")
     ap.add_argument("--cache", default="runs/cf/cache.jsonl", help="model replies; an interrupted run resumes")
     ap.add_argument("--out-dir", default=str(OUT_DIR))
     ap.add_argument("--tag", default="cf", help="output file prefix: <tag>_statements.jsonl, ...")
@@ -386,7 +406,8 @@ def main() -> None:
         total = sum(v for k, v in n.items() if not k.startswith("source_"))
         print(json.dumps({**source_counts, "tasks": dict(n), "total": total}, indent=1))
         return
-    rewriter = HFRewriter(a.model, load_in_4bit=not a.no_4bit, batch_size=a.batch_size)
+    rewriter = HFRewriter(a.model, load_in_4bit=not a.no_4bit, batch_size=a.batch_size,
+                           max_new_tokens=a.max_new_tokens)
     cache = Path(a.cache)
     cache.parent.mkdir(parents=True, exist_ok=True)
     accepted, stats, turns_of = generate(visits, rewriter, cache, per_type=a.per_type)
