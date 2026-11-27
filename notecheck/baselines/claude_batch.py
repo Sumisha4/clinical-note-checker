@@ -69,6 +69,7 @@ def run(backend, prompt: str, visits: list[dict], out_path: str | Path, n_sample
         poll: float = 60.0) -> int:
     """Score every statement not yet in ``out_path`` through message batches; returns how many were written."""
     out_path, spath = Path(out_path), state_path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)   # before any batch is sent, so its id can be saved
     done = set()
     if out_path.exists():
         done = {json.loads(line)["id"] for line in out_path.read_text().splitlines() if line.strip()}

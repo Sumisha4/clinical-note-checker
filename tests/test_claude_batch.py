@@ -57,7 +57,7 @@ VISITS = [{"visit_id": "V1", "transcript": "[1] doctor: hello", "statements": [
 
 
 def test_batch_run_scores_retries_and_resumes(tmp_path):
-    out, b = tmp_path / "claude.jsonl", backend()
+    out, b = tmp_path / "not_yet" / "claude.jsonl", backend()     # the folder is created
     assert claude_batch.run(b, "v2", VISITS, out, poll=0) == 2
     rows = {r["id"]: r for r in map(json.loads, out.read_text().splitlines())}
     assert rows["S-1~a"]["ratings"] == [40] * 5 and rows["S-1~a"]["score"] == 40
