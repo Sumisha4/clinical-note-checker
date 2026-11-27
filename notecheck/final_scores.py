@@ -10,8 +10,12 @@ Decisions, on recall at 10% and paired bootstrap intervals over visits (stats.py
     H2  ours - Claude:    the interval's lower bound is above -5 points on E1 and on E2
 
 Each hypothesis must hold on both sets (an intersection-union test), so neither needs a
-multiplicity correction. The secondary comparisons (ours against each other baseline, per set)
-get Holm-adjusted p-values together.
+multiplicity correction. The secondary comparisons (ours against each other baseline on E1 and
+E2, and ours against every baseline on E3) get Holm-adjusted p-values together.
+
+E3 (planted errors in model-written notes) is a secondary result, scored as in evaluate_e3:
+errors detected with at most 5% of the E3 controls flagged, with intervals over the 111 source
+transcripts. It does not enter H1 or H2.
 
     python -m notecheck.final_scores --ours checker --out results/test/final_scores.json
 """
@@ -23,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import stats
+from . import evaluate_e3, stats
 from .evaluate import ROOT, _recall10, load_scores, load_statements
 
 RESULTS = ROOT / "results/test"
@@ -36,7 +40,32 @@ def _path(system: str, name: str, results: Path) -> Path:
     return results / f"{system}_{name}.jsonl"
 
 
-def run(ours: str, baselines=BASELINES, sets=SETS, results: Path = RESULTS, n_boot: int = stats.N_BOOT) -> dict:
+def run_e3(ours: str, baselines=BASELINES, results: Path = RESULTS, n_boot: int = stats.N_BOOT) -> dict:
+    """Every system on E3: detection at 5% false flags (with interval), by type, by note model;
+    ours against each baseline as a paired difference in detection."""
+    st = evaluate_e3.load_statements()
+    err = np.array([bool(s["is_error"]) for s in st])
+    visits = np.array([s["base_visit"] for s in st])
+    out = {"systems": {}, "comparisons": {}, "missing": []}
+    scores = {}
+    for system in (ours, *baselines):
+        p = _path(system, "e3", results)
+        if not p.exists():
+            out["missing"].append(str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p))
+            continue
+        scores[system] = load_scores(p, st)
+        r = evaluate_e3.report(st, scores[system], n_boot=n_boot)
+        out["systems"][system] = {k: r[k] for k in ("detected_at_5pct", "recall_at_10pct", "false_flag_rate",
+                                                    "pr_area", "by_type", "by_model")}
+    if ours in scores:
+        out["comparisons"] = {b: stats.paired_bootstrap(visits, scores[ours], scores[b], err,
+                                                        evaluate_e3.detected_at_5pct, n_boot)
+                              for b in baselines if b in scores}
+    return out
+
+
+def run(ours: str, baselines=BASELINES, sets=SETS, results: Path = RESULTS, n_boot: int = stats.N_BOOT,
+        e3: bool = True) -> dict:
     out = {"ours": ours, "n_boot": n_boot, "seed": stats.SEED, "missing": [], "recall_at_10pct": {},
            "comparisons": {}}
     for name in sets:
@@ -74,11 +103,17 @@ def run(ours: str, baselines=BASELINES, sets=SETS, results: Path = RESULTS, n_bo
 
     out["h1"], out["h2"] = decide("h1"), decide("h2")
 
-    secondary = [(name, b) for name in sets for b in out["comparisons"].get(name, {})
+    comps = {name: out["comparisons"].get(name, {}) for name in sets}
+    secondary = [(name, b) for name in sets for b in comps[name]
                  if b != PRIMARY["h1"] and b != PRIMARY["h2"]]
-    adj = stats.holm([out["comparisons"][n][b]["p_value"] for n, b in secondary]) if secondary else []
-    out["secondary_holm"] = [{"set": n, "versus": b, "diff": out["comparisons"][n][b]["diff"],
-                              "p_value": out["comparisons"][n][b]["p_value"], "p_holm": p}
+    if e3:
+        out["e3"] = run_e3(ours, baselines, results, n_boot)
+        out["missing"] += out["e3"]["missing"]
+        comps["e3"] = out["e3"]["comparisons"]
+        secondary += [("e3", b) for b in comps["e3"]]
+    adj = stats.holm([comps[n][b]["p_value"] for n, b in secondary]) if secondary else []
+    out["secondary_holm"] = [{"set": n, "versus": b, "diff": comps[n][b]["diff"],
+                              "p_value": comps[n][b]["p_value"], "p_holm": p}
                              for (n, b), p in zip(secondary, adj)]
     return out
 
@@ -97,6 +132,16 @@ def table(rep: dict) -> str:
         parts = [f"{n.upper()} {v['diff'] * 100:+.1f} ({v['diff_ci'][0] * 100:+.1f} to {v['diff_ci'][1] * 100:+.1f})"
                  if v else f"{n.upper()} missing" for n, v in d["per_set"].items()]
         lines.append(f"\n{h.upper()} (ours - {d['versus']}): {state}; " + "; ".join(parts))
+    if rep.get("e3", {}).get("systems"):
+        e3 = rep["e3"]["systems"]
+        types = sorted({t for r in e3.values() for t in r["by_type"]})
+        lines.append("\nE3, errors detected with at most 5% of controls flagged:\n")
+        lines.append("| System | All | " + " | ".join(t.replace("_", " ") for t in types) + " |")
+        lines.append("|---|---|" + "---|" * len(types))
+        for s in sorted(e3, key=lambda s: (s != rep["ours"], s)):
+            r = e3[s]
+            lines.append(f"| {s} | {f(r['detected_at_5pct'])} | " + " | ".join(
+                f"{r['by_type'][t]['detected']} of {r['by_type'][t]['n']}" for t in types) + " |")
     if rep["missing"]:
         lines.append("\nMissing score files: " + ", ".join(rep["missing"]))
     return "\n".join(lines)
@@ -107,9 +152,10 @@ def main() -> None:
     ap.add_argument("--ours", required=True, help="system name of our checker's score files")
     ap.add_argument("--results", default=str(RESULTS))
     ap.add_argument("--n-boot", type=int, default=stats.N_BOOT)
+    ap.add_argument("--no-e3", action="store_true", help="E1 and E2 only")
     ap.add_argument("--out")
     a = ap.parse_args()
-    rep = run(a.ours, results=Path(a.results), n_boot=a.n_boot)
+    rep = run(a.ours, results=Path(a.results), n_boot=a.n_boot, e3=not a.no_e3)
     if a.out:
         Path(a.out).write_text(json.dumps(rep, indent=1) + "\n")
     print(table(rep))

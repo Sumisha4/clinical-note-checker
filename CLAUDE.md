@@ -1,7 +1,7 @@
 # Clinical note checker: team context
 
 Read this first. It tells a new session what the project is, what is done, what must not be
-touched, and who owns what. Status as of 23 November 2026 (evening). Deadline 3 December 2026.
+touched, and who owns what. Status as of 26 November 2026. Deadline 3 December 2026.
 
 ## Project
 
@@ -60,7 +60,8 @@ Extra packages per system, installed only where that system runs: `anthropic` (C
 | `data/train/pilot_*` | Pilot training data from the 133 training visits: 1,078 template edits, 2,156 controls |
 | `notecheck/transcripts.py` | `render()` gives the numbered transcript text every system receives |
 | `notecheck/metrics.py`, `stats.py` | Review-budget recall, recall curve, PR area; paired bootstrap over visits, H1/H2, Holm |
-| `notecheck/evaluate.py` | Scores a system on E1 or E2 |
+| `notecheck/evaluate.py`, `evaluate_e3.py` | Scores a system on E1 or E2; on E3 |
+| `notecheck/final_scores.py` | Every system on E1, E2 and E3; H1, H2 and Holm in one report |
 | `notecheck/devset.py`, `dev_eval.py` | Planted-error templates; development-set scoring |
 | `notecheck/write_notes.py`, `build_e3.py` | Model-written notes for E3; the E3 builder |
 | `notecheck/baselines/` | One runner for every compared system (`run.py`), prompts in `prompts.py` |
@@ -95,10 +96,13 @@ does not need the runner; it only has to write the score file in the format abov
   error claims.
 - **E2**: PriMock57 clinician evaluation. 57 visits, 4,922 sentences, 822 errors (marked by at
   least 3 of 5 clinicians), 629 critical targets. Recall at 10% cannot exceed 78.2%.
-- **E3**: not built. Claude Sonnet 5.5, Qwen3-8B and Gemma-3-27B each write a note for the 111
-  transcripts of E1 and E2 (`notecheck/write_notes.py`, 333 notes). `notecheck/build_e3.py` then
-  plants errors in those notes with the fixed templates of `devset.py`. A trial on stand-in
-  notes gave about 5 planted errors per note.
+- **E3**: built and frozen 25 November (`data/e3/`, hashes in `data/e3/MANIFEST.json`; `build_e3`
+  refuses to rebuild it in place). Claude Sonnet 5.5, Qwen3-8B and Gemma-3-27B each wrote a note
+  for the 111 transcripts of E1 and E2 (333 notes); the templates of `devset.py` planted errors in
+  them. 4,497 statements: 1,507 planted errors (Claude notes 557, Qwen 467, Gemma 483; attribution
+  216, negation 441, wrong value 190, not mentioned 660) and 2,990 controls. Scored like the
+  development set (`evaluate_e3`): errors detected with at most 5% of controls flagged, intervals
+  over the 111 source transcripts. Run with `run.py --test-set e3`.
 - **Development set**: four planted-error types (wrong value, negation, attribution, not
   mentioned). Scored as errors detected with at most 5% of controls flagged.
 
@@ -160,10 +164,14 @@ untrained base model starts 23 errors behind MiniCheck on the development set.
   so on E1 H2 is close to the same bar as H1. On E2 Claude is 14.7 points above MiniCheck
   (interval 11.2 to 18.5), so there H2 is the harder bar. Do not change training or tuning because of a
   test result; tune on the development set only.
-- **Not built**: E3 and the shortcut probe. The 111 Claude notes for E3 are in
-  `data/e3/notes_claude.jsonl`; E3 is built once the Qwen3-8B and Gemma-3-27B notes are there too.
-- **In review**: the counterfactual generator with neutral edits (PR #3: `notecheck/counterfactual.py`,
+- **Not built**: the shortcut probe data (code merged, `notecheck/probe.py`; its Llama-3.3-70B
+  rewrites need the HPC job `cluster/burst/probe.sbatch`).
+- **Merged, not run**: the counterfactual generator with neutral edits (`notecheck/counterfactual.py`,
   `notecheck/train_sources.py`, `cluster/burst/generate_cf.sbatch`); its data is not generated yet.
+  Rewrites that reach the token cap (2,048) are rejected, so no training turn stops halfway.
+- **Claude on E3 is not run yet**: the API credit ran out on 25 November before the first request.
+  `run.py --batch` sends the same requests through the Message Batches API at half price
+  (about $20, an estimate).
   The QLoRA checker is on `aryan/qlora-checker`; trained on the pilot template data it finds 82 of
   119 development errors (optimistic: the development set uses the same templates).
 - **GPU notes**: Qwen3-8B runs on a 15 GB T4 in 4-bit, half precision. MiniCheck-7B has run on
@@ -209,9 +217,11 @@ Each list is in the order the tasks should be done. "Waits on" names what must e
 
 ### Schedule to the deadline: 3 December 2026
 
-Done: Sumisha 2 and 5 for E1 and E2 (Claude), the Claude notes for E3, Claude's final prompt (v2);
-Bram 1 (generator, PR #3), 3 (Qwen3-8B and Gemma-3-27B E3 notes, PR #6) and 4 (AlignScore on the
-development set); Aryan 1 and 2 (training and scoring scripts, on his branch).
+Done: Sumisha 2 and 5 for E1 and E2 (Claude), the Claude notes for E3, Claude's and Qwen's final
+prompts (v2 and v1), E3 built and frozen, E3 in `final_scores`; Bram 1 (generator, PR #3), 3 (Qwen3-8B
+and Gemma-3-27B E3 notes, PR #6), 4 (AlignScore on the development set, PR #7) and 5 (probe code,
+PR #8), all merged; Aryan 1 and 2 (training and scoring scripts, on his branch). Behind: the
+generation job and the first training run on counterfactual data (Aryan, due 24 and 25 November).
 
 | Date | Sumisha | Aryan | Bram |
 |---|---|---|---|
