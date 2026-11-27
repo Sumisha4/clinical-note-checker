@@ -1,0 +1,134 @@
+{
+ "checker_cf_aci": {
+  "controls": 235,
+  "threshold": 0.562176525592804,
+  "false_flag_rate": 0.04680851063829787,
+  "pr_area": 0.8639106724941029,
+  "by_type": {
+   "attribution": {
+    "n": 22,
+    "detected": 10,
+    "rate": 0.45454545454545453
+   },
+   "negation": {
+    "n": 12,
+    "detected": 5,
+    "rate": 0.4166666666666667
+   },
+   "not_mentioned": {
+    "n": 60,
+    "detected": 43,
+    "rate": 0.7166666666666667
+   },
+   "wrong_value": {
+    "n": 25,
+    "detected": 20,
+    "rate": 0.8
+   },
+   "all": {
+    "n": 119,
+    "detected": 78,
+    "rate": 0.6554621848739496
+   }
+  }
+ },
+ "checker_cf_aci_noneutral": {
+  "controls": 235,
+  "threshold": 0.43782350420951843,
+  "false_flag_rate": 0.04680851063829787,
+  "pr_area": 0.8628874809681466,
+  "by_type": {
+   "attribution": {
+    "n": 22,
+    "detected": 10,
+    "rate": 0.45454545454545453
+   },
+   "negation": {
+    "n": 12,
+    "detected": 7,
+    "rate": 0.5833333333333334
+   },
+   "not_mentioned": {
+    "n": 60,
+    "detected": 45,
+    "rate": 0.75
+   },
+   "wrong_value": {
+    "n": 25,
+    "detected": 20,
+    "rate": 0.8
+   },
+   "all": {
+    "n": 119,
+    "detected": 82,
+    "rate": 0.6890756302521008
+   }
+  }
+ },
+ "checker_pilot": {
+  "controls": 235,
+  "threshold": 0.6791787147521973,
+  "false_flag_rate": 0.04680851063829787,
+  "pr_area": 0.8739363363696308,
+  "by_type": {
+   "attribution": {
+    "n": 22,
+    "detected": 8,
+    "rate": 0.36363636363636365
+   },
+   "negation": {
+    "n": 12,
+    "detected": 10,
+    "rate": 0.8333333333333334
+   },
+   "not_mentioned": {
+    "n": 60,
+    "detected": 44,
+    "rate": 0.7333333333333333
+   },
+   "wrong_value": {
+    "n": 25,
+    "detected": 20,
+    "rate": 0.8
+   },
+   "all": {
+    "n": 119,
+    "detected": 82,
+    "rate": 0.6890756302521008
+   }
+  }
+ },
+ "minicheck_dev": {
+  "controls": 235,
+  "threshold": 0.8520121319075891,
+  "false_flag_rate": 0.04680851063829787,
+  "pr_area": 0.7268029134717268,
+  "by_type": {
+   "attribution": {
+    "n": 22,
+    "detected": 3,
+    "rate": 0.13636363636363635
+   },
+   "negation": {
+    "n": 12,
+    "detected": 6,
+    "rate": 0.5
+   },
+   "not_mentioned": {
+    "n": 60,
+    "detected": 41,
+    "rate": 0.6833333333333333
+   },
+   "wrong_value": {
+    "n": 25,
+    "detected": 15,
+    "rate": 0.6
+   },
+   "all": {
+    "n": 119,
+    "detected": 65,
+    "rate": 0.5462184873949579
+   }
+  }
+ }
+}
