@@ -45,20 +45,37 @@ def training_pool() -> set[str]:
     return set(json.loads(SPLITS.read_text())["training_pool_visits"])
 
 
+# Outside sources and the visit-id prefix each one uses: MTS-Dialog and MedSynth from the
+# generator (notecheck/train_sources.py, which drops any visit sharing too much text with an E1,
+# E2 or development transcript), and ANLI (notecheck/checker/anli.py, general-domain NLI, not
+# clinical). None of them is a test or development set.
+OUTSIDE_SOURCES = {"mts": "MTS-", "medsynth": "MEDSYNTH-", "anli": "ANLI-"}
+
+
+def allowed(base: str, source: str | None, pool: set[str]) -> bool:
+    """ACI rows (or rows with no source) must come from the training pool; MTS-Dialog and MedSynth
+    rows must carry their own id prefix, so an ACI visit cannot pass as one of them."""
+    if source in OUTSIDE_SOURCES:
+        return base.startswith(OUTSIDE_SOURCES[source])
+    return base in pool
+
+
 def load(statements_path: str | Path, transcripts_path: str | Path) -> list[dict]:
     """Labelled examples: {"id", "base_visit", "error_type", "transcript", "statement", "answer"}.
 
-    Raises if any example comes from a visit outside the training pool.
+    Raises if any ACI example comes from a visit outside the training pool, or if an MTS-Dialog or
+    MedSynth example does not carry that source's visit id.
     """
     pool = training_pool()
     transcripts = {}
     for t in read_jsonl(transcripts_path):
-        transcripts[t["visit_id"]] = (t["base_visit"], render(t["turns"]))
+        transcripts[t["visit_id"]] = (t["base_visit"], t.get("source"), render(t["turns"]))
     out = []
     for s in read_jsonl(statements_path):
-        base, text = transcripts[s["visit_id"]]
-        if base not in pool or s.get("base_visit", base) not in pool:
-            raise ValueError(f"{s['id']}: visit {base} is not in the training pool; "
+        base, source, text = transcripts[s["visit_id"]]
+        source = s.get("source", source)
+        if not allowed(base, source, pool) or not allowed(s.get("base_visit", base), source, pool):
+            raise ValueError(f"{s['id']}: visit {base} ({source or 'aci'}) is not in the training pool; "
                              "training on test or development visits is not allowed")
         out.append({"id": s["id"], "base_visit": base, "error_type": s["error_type"], "transcript": text,
                     "statement": s["statement"], "answer": UNSUPPORTED if s["is_error"] else SUPPORTED})

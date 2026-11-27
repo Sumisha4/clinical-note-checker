@@ -32,6 +32,23 @@ def test_refuses_development_and_test_visits(tmp_path):
         data.load(tmp_path / "s.jsonl", tmp_path / "t.jsonl")
 
 
+def test_loads_outside_sources_but_not_aci_visits_disguised_as_them(tmp_path):
+    def write(base, source):
+        (tmp_path / "t.jsonl").write_text(json.dumps({"visit_id": "v", "base_visit": base, "source": source,
+                                                      "turns": [{"n": 1, "speaker": "doctor", "text": "hi"}]}) + "\n")
+        (tmp_path / "s.jsonl").write_text(json.dumps({"id": "x", "visit_id": "v", "base_visit": base,
+                                                      "source": source, "statement": "s", "is_error": True,
+                                                      "error_type": "negation"}) + "\n")
+        return data.load(tmp_path / "s.jsonl", tmp_path / "t.jsonl")
+
+    assert write("MTS-TrainingSet-12", "mts")[0]["answer"] == data.UNSUPPORTED
+    assert write("MEDSYNTH-I10", "medsynth")[0]["base_visit"] == "MEDSYNTH-I10"
+    e1 = json.loads(data.SPLITS.read_text())["e1_test_visits"][0]
+    for base, source in ((e1, "mts"), (e1, "aci"), (e1, None), ("MTS-TrainingSet-12", "aci")):
+        with pytest.raises(ValueError):
+            write(base, source)
+
+
 def test_split_holds_out_whole_visits():
     ex = data.load(PILOT_ST, PILOT_TR)
     tr, va = data.split_by_visit(ex, 0.1, seed=0)
@@ -67,3 +84,23 @@ def test_encode_puts_loss_on_the_answer_token_only():
     assert len(enc["labels"]) == len(enc["input_ids"])
     assert encode(tok, {**ex, "answer": data.SUPPORTED})["labels"][-1] == yes
     assert encode(tok, ex, max_len=5) is None
+
+
+def test_anli_conversion_labels_and_groups_by_premise():
+    from notecheck.checker import anli
+    rows = [{"uid": "a", "premise": "Paris is in France.", "hypothesis": "Paris is French.", "label": 0},
+            {"uid": "b", "premise": "Paris is in France.", "hypothesis": "Paris is big.", "label": 1},
+            {"uid": "c", "premise": "Rome is in Italy.", "hypothesis": "Rome is in Spain.", "label": 2}]
+    st, tr, counts = anli.convert(rows)
+    assert [s["is_error"] for s in st] == [False, True, True]
+    assert st[0]["base_visit"] == st[1]["base_visit"] != st[2]["base_visit"] and len(tr) == 2
+    assert counts["errors"] == 2 and counts["control"] == 1
+
+
+def test_anli_rows_load_as_training_examples(tmp_path):
+    from notecheck.checker import anli
+    st, tr, _ = anli.convert([{"uid": "a", "premise": "Rome is in Italy.", "hypothesis": "Rome is in Spain.", "label": 2}])
+    (tmp_path / "s.jsonl").write_text("".join(json.dumps(s) + "\n" for s in st))
+    (tmp_path / "t.jsonl").write_text("".join(json.dumps(t) + "\n" for t in tr))
+    ex = data.load(tmp_path / "s.jsonl", tmp_path / "t.jsonl")
+    assert ex[0]["answer"] == data.UNSUPPORTED and ex[0]["transcript"] == "[1] passage: Rome is in Italy."

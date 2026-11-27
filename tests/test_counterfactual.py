@@ -166,3 +166,34 @@ def test_hf_rewriter_flags_replies_that_reach_the_cap_and_keeps_order():
     out = rw.rewrite(prompts, attempt=0)
     assert out[0].startswith(cf.CUT_OFF)                  # wanted 6 tokens, cap 4, no end token
     assert out[1:] == ["xx", "xxx", "x"]                  # finished replies, in the input order
+
+
+def test_shards_split_the_tasks_without_overlap():
+    from notecheck.counterfactual import in_shard
+    tasks = [{"visit": f"V{i}", "type": "negation", "statement": "s", "turn": i} for i in range(200)]
+    parts = [{t["visit"] for t in tasks if in_shard(t, (i, 3))} for i in range(3)]
+    assert sum(map(len, parts)) == 200 and not (parts[0] & parts[1] or parts[1] & parts[2] or parts[0] & parts[2])
+    assert all(in_shard(t, None) for t in tasks)
+
+
+def test_generate_rewrites_only_its_shard_and_assembles_from_the_cache(tmp_path):
+    from notecheck import counterfactual as cf
+
+    class Echo:
+        calls = 0
+        def rewrite(self, prompts, attempt):
+            Echo.calls += len(prompts)
+            return ["x"] * len(prompts)
+
+    turns = [{"n": i, "speaker": "doctor", "text": f"the patient has {i} mg of drug number {i} today"} for i in range(1, 30)]
+    visits = [{"id": f"V{j}", "source": "aci", "turns": turns, "note": "The patient takes 5 mg. No fever."} for j in range(6)]
+    total = len(cf.generate(visits, None, None)[1]) and sum(
+        v for k, v in cf.generate(visits, None, None)[1].items() if k.startswith("tried_") and "source" not in k)
+    for i in range(2):
+        cf.generate(visits, Echo(), tmp_path / f"c{i}.jsonl", shard=(i, 2))
+    assert Echo.calls >= total            # every task tried once at least, across the two shards
+    joined = tmp_path / "all.jsonl"
+    joined.write_text((tmp_path / "c0.jsonl").read_text() + (tmp_path / "c1.jsonl").read_text())
+    before = Echo.calls
+    cf.generate(visits, None, joined)     # assembling calls no model
+    assert Echo.calls == before

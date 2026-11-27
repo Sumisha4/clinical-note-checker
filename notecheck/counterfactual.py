@@ -276,9 +276,18 @@ def _read_cache(path: Path | None) -> dict:
         return {r["key"]: r["reply"] for r in map(json.loads, filter(str.strip, f))}
 
 
+def in_shard(task: dict, shard: tuple[int, int] | None) -> bool:
+    """Whether this job rewrites the task. Tasks split by their key, so every shard sees the same task list."""
+    return shard is None or int(_key(task, 0), 16) % shard[1] == shard[0]
+
+
 def generate(visits: list[dict], rewriter, cache_path: Path | None, per_type: int | None = None,
-             seed: int = SEED + 2, attempts: int = ATTEMPTS) -> tuple[list[dict], Counter, dict]:
-    """Rewrite each task's turn until a rewrite passes its check. Returns accepted edits and counts."""
+             seed: int = SEED + 2, attempts: int = ATTEMPTS,
+             shard: tuple[int, int] | None = None) -> tuple[list[dict], Counter, dict]:
+    """Rewrite each task's turn until a rewrite passes its check. Returns accepted edits and counts.
+
+    With ``shard=(i, n)`` only the tasks of shard i of n are sent to the model; run n such jobs at once
+    (each with its own cache file), then assemble from the joined caches with no model."""
     rng = random.Random(seed)
     cache = _read_cache(cache_path)
     stats: Counter = Counter(visits=len(visits))
@@ -295,7 +304,7 @@ def generate(visits: list[dict], rewriter, cache_path: Path | None, per_type: in
     out = open(cache_path, "a", encoding="utf-8") if cache_path else None
     try:
         for attempt in range(attempts):
-            need = [t for t in pending if _key(t, attempt) not in cache]
+            need = [t for t in pending if _key(t, attempt) not in cache and in_shard(t, shard)]
             # rewrite in chunks and flush each one, so a job killed mid-attempt resumes from the cache
             for c in range(0, len(need) if rewriter is not None else 0, CACHE_CHUNK):
                 chunk = need[c:c + CACHE_CHUNK]
@@ -385,10 +394,16 @@ def main() -> None:
     ap.add_argument("--per-type", type=int, help=f"edits per error type per visit; default {PER_TYPE_BY_SOURCE}")
     ap.add_argument("--sources", default="aci,mts,medsynth", help="comma-separated: aci, mts, medsynth")
     ap.add_argument("--limit-visits", type=int, help="first N visits of each source only (smoke test)")
+    ap.add_argument("--medsynth-visits", type=int, default=2000,
+                    help="MedSynth visits to use (one per ICD-10 code, in row order); lower it to fit the GPU budget")
+    ap.add_argument("--shard", help="I/N: rewrite only shard I of N (0-based); run N jobs, each with its own --cache")
+    ap.add_argument("--assemble-only", action="store_true",
+                    help="load no model: build the output files from --cache (join the shard caches into it first)")
     ap.add_argument("--dry-run", action="store_true", help="print the first prompts and counts; call no model")
     a = ap.parse_args()
+    shard = tuple(int(x) for x in a.shard.split("/")) if a.shard else None
 
-    visits, source_counts = train_sources.load(tuple(a.sources.split(",")))
+    visits, source_counts = train_sources.load(tuple(a.sources.split(",")), medsynth_visits=a.medsynth_visits)
     if a.limit_visits:
         visits = [v for s in a.sources.split(",") for v in [x for x in visits if x["source"] == s][: a.limit_visits]]
     if a.dry_run:
@@ -409,11 +424,11 @@ def main() -> None:
         total = sum(v for k, v in n.items() if not k.startswith("source_"))
         print(json.dumps({**source_counts, "tasks": dict(n), "total": total}, indent=1))
         return
-    rewriter = HFRewriter(a.model, load_in_4bit=not a.no_4bit, batch_size=a.batch_size,
-                           max_new_tokens=a.max_new_tokens)
+    rewriter = None if a.assemble_only else HFRewriter(a.model, load_in_4bit=not a.no_4bit, batch_size=a.batch_size,
+                                                       max_new_tokens=a.max_new_tokens)
     cache = Path(a.cache)
     cache.parent.mkdir(parents=True, exist_ok=True)
-    accepted, stats, turns_of = generate(visits, rewriter, cache, per_type=a.per_type)
+    accepted, stats, turns_of = generate(visits, rewriter, cache, per_type=a.per_type, shard=shard)
     stats["model"] = a.model
     stats.update(source_counts)
     notes = {v["id"]: v["note"] for v in visits}
