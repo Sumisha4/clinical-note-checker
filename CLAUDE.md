@@ -46,7 +46,9 @@ the manifest.
 
 Extra packages per system, installed only where that system runs: `anthropic` (Claude),
 `transformers accelerate bitsandbytes` (Qwen3-8B), `minicheck[llm]` plus NLTK `punkt_tab`
-(MiniCheck), AlignScore from its repository plus its checkpoint.
+(MiniCheck), AlignScore installed with `pip install --no-deps` from its repository plus
+`pytorch-lightning scikit-learn nltk` (NLTK `punkt_tab`) and its checkpoint `AlignScore-large.ckpt`
+(Hugging Face `yzha/AlignScore`); `AlignScoreScorer` loads it on current torch and transformers.
 
 ## Layout
 
@@ -116,13 +118,13 @@ Recall of target errors, top 10% reviewed, 95% bootstrap interval:
 
 Development set, planted errors detected:
 
-| Error type | Qwen3-8B prompt v1 (untrained) | MiniCheck-7B | Word overlap |
-|---|---|---|---|
-| Attribution | 2 of 22 | 3 of 22 | 0 of 22 |
-| Negation | 5 of 12 | 6 of 12 | 0 of 12 |
-| Wrong value | 9 of 25 | 15 of 25 | 0 of 25 |
-| Not mentioned | 26 of 60 | 41 of 60 | 10 of 60 |
-| All | 42 of 119 | 65 of 119 | 10 of 119 |
+| Error type | Qwen3-8B prompt v1 (untrained) | MiniCheck-7B | AlignScore-large | Word overlap |
+|---|---|---|---|---|
+| Attribution | 2 of 22 | 3 of 22 | 2 of 22 | 0 of 22 |
+| Negation | 5 of 12 | 6 of 12 | 2 of 12 | 0 of 12 |
+| Wrong value | 9 of 25 | 15 of 25 | 4 of 25 | 0 of 25 |
+| Not mentioned | 26 of 60 | 41 of 60 | 9 of 60 | 10 of 60 |
+| All | 42 of 119 | 65 of 119 | 17 of 119 | 10 of 119 |
 
 Claude Sonnet 5.5 (prompt v1, effort high) on the same set: attribution 3 of 22, negation 10 of 12,
 wrong value 16 of 25, not mentioned 43 of 60, all 72 of 119. Cost $2.94 for 1,770 requests.
@@ -153,13 +155,17 @@ untrained base model starts 23 errors behind MiniCheck on the development set.
 - **Qwen prompt v2 is broken**: it rates every sentence 100. Do not run it in full.
 - **Qwen3-8B gives coarse scores**: 290 of 354 development sentences are rated exactly 0, and
   its five sampled ratings are identical for 331 of 354.
-- **Not run anywhere**: AlignScore (its scorer class is untested).
+- **AlignScore is weak on dialogue**: 17 of 119 on the development set (PR area 0.48, word overlap
+  0.42), `results/dev/alignscore_dev_report.json`. The model itself checks out (correct on simple
+  pairs; Apple GPU and CPU agree), but it rates 43% of correct sentences as more likely unsupported
+  than supported, mostly sentences that summarise what was said across the dialogue, so the 5%
+  false-flag threshold sits at 0.93.
 - **Claude on E1 is level with MiniCheck**: difference -1.6 points (interval -11.4 to +14.9),
   so on E1 H2 is close to the same bar as H1. On E2 Claude is 14.7 points above MiniCheck
   (interval 11.2 to 18.5), so there H2 is the harder bar. Do not change training or tuning because of a
   test result; tune on the development set only.
-- **Not built**: the shortcut probe data (code in PR #8; its Llama-3.3-70B rewrites need the HPC job
-  `cluster/burst/probe.sbatch`).
+- **Not built**: the shortcut probe data (code merged, `notecheck/probe.py`; its Llama-3.3-70B
+  rewrites need the HPC job `cluster/burst/probe.sbatch`).
 - **Merged, not run**: the counterfactual generator with neutral edits (`notecheck/counterfactual.py`,
   `notecheck/train_sources.py`, `cluster/burst/generate_cf.sbatch`); its data is not generated yet.
   Rewrites that reach the token cap (2,048) are rejected, so no training turn stops halfway.
@@ -212,10 +218,10 @@ Each list is in the order the tasks should be done. "Waits on" names what must e
 ### Schedule to the deadline: 3 December 2026
 
 Done: Sumisha 2 and 5 for E1 and E2 (Claude), the Claude notes for E3, Claude's and Qwen's final
-prompts (v2 and v1), E3 built and frozen, E3 in `final_scores`; Bram 1 (generator, merged), 3 (Qwen3-8B
-and Gemma-3-27B notes), 4 (AlignScore on the development set, PR #7) and 5 (probe code, PR #8);
-Aryan 1 and 2 (training and scoring scripts, on his branch). Behind: the generation job and the first
-training run on counterfactual data (Aryan, due 24 and 25 November).
+prompts (v2 and v1), E3 built and frozen, E3 in `final_scores`; Bram 1 (generator, PR #3), 3 (Qwen3-8B
+and Gemma-3-27B E3 notes, PR #6), 4 (AlignScore on the development set, PR #7) and 5 (probe code,
+PR #8), all merged; Aryan 1 and 2 (training and scoring scripts, on his branch). Behind: the
+generation job and the first training run on counterfactual data (Aryan, due 24 and 25 November).
 
 | Date | Sumisha | Aryan | Bram |
 |---|---|---|---|

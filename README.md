@@ -52,7 +52,8 @@ scoring code with seeded random numbers only.
 `notecheck/baselines/` runs the compared systems of Table 1 through one interface (statement plus
 numbered transcript in, score out). Extra packages per system: `anthropic` (Claude),
 `transformers accelerate bitsandbytes` (Qwen3-8B), `minicheck[llm]` (MiniCheck), AlignScore from
-its repository plus its checkpoint.
+its repository with `--no-deps` (its pins predate torch 2) plus `pytorch-lightning scikit-learn nltk` and
+its checkpoint.
 
 ```bash
 .venv/bin/python -m notecheck.baselines.run --system minicheck --statements dev.jsonl --transcripts dev_tr.jsonl --out runs/dev/minicheck.jsonl

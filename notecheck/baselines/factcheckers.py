@@ -44,16 +44,66 @@ class MiniCheckScorer:
         return [{"score": 1.0 - float(p)} for p in prob]
 
 
+def _default_device() -> str:
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda:0"
+    return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
 class AlignScoreScorer:
-    """AlignScore, the floor (pip: git+https://github.com/yuh-zha/AlignScore; needs its checkpoint)."""
+    """AlignScore-large, the floor (pip install --no-deps git+https://github.com/yuh-zha/AlignScore,
+    plus pytorch-lightning, scikit-learn, nltk with punkt_tab; checkpoint yzha/AlignScore
+    AlignScore-large.ckpt).
 
-    def __init__(self, ckpt_path: str, model: str = "roberta-large", device: str = "cuda:0", batch_size: int = 32):
-        from alignscore import AlignScore
+    AlignScore pins torch<2, transformers<5 and pytorch-lightning<2. Its scoring code runs unchanged
+    on current versions; only its loading does not, so the model is loaded here:
+    - ``transformers.AdamW`` (removed in transformers 5) is imported but used only in training;
+    - its ``Inferencer`` loads a spaCy model that the nli_sp mode never uses;
+    - it calls ``load_from_checkpoint`` on an instance, which Lightning 2 forbids. The Inferencer is
+      built without a checkpoint and the checkpoint's weights are loaded after, checking that every
+      weight of the model is present (the original used strict=False, which hides a bad load).
+    The score is AlignScore's nli_sp: transcript in chunks of about 350 words, the NLI head's
+    'aligned' probability for each sentence of the statement, max over chunks, mean over sentences.
+    """
 
-        self.model = AlignScore(model=model, batch_size=batch_size, device=device, ckpt_path=ckpt_path,
-                                evaluation_mode="nli_sp")
+    def __init__(self, ckpt_path: str, model: str = "roberta-large", device: str | None = None,
+                 batch_size: int = 32):
+        import logging
+        import sys
+        import types
+
+        import torch
+        import transformers
+
+        if ckpt_path is None:
+            raise ValueError("AlignScore needs --alignscore-ckpt (AlignScore-large.ckpt)")
+        if not hasattr(transformers, "AdamW"):
+            transformers.AdamW = torch.optim.AdamW            # training only; never called here
+        sys.modules.setdefault("spacy", types.SimpleNamespace(load=lambda *a, **k: None))
+        import alignscore.inference as inf_mod
+        inf_mod.spacy = types.SimpleNamespace(load=lambda *a, **k: None)   # unused by nli_sp
+
+        device = device or _default_device()
+        logging.getLogger().disabled = True                   # silence its 'loading UNTRAINED model' warning:
+        try:                                                  # the trained weights are loaded just below
+            inf = inf_mod.Inferencer(ckpt_path=None, model=model, batch_size=batch_size, device="cpu",
+                                     verbose=False)
+        finally:
+            logging.getLogger().disabled = False
+        state = torch.load(ckpt_path, map_location="cpu", weights_only=False)["state_dict"]
+        missing, unexpected = inf.model.load_state_dict(state, strict=False)
+        unexpected = [k for k in unexpected if not k.endswith("position_ids")]   # a buffer in old checkpoints
+        if missing or unexpected:
+            raise RuntimeError(f"AlignScore checkpoint does not match: missing {missing[:5]}, "
+                               f"unexpected {unexpected[:5]}")
+        inf.model.to(device).eval()
+        inf.device = device
+        inf.nlg_eval_mode = "nli_sp"
+        self.model, self.device = inf, device
         self.name = f"AlignScore-{model}"
 
     def score(self, statements: list[str], transcript: str) -> list[dict]:
-        s = self.model.score(contexts=[transcript] * len(statements), claims=statements)
+        s = self.model.nlg_eval([transcript] * len(statements), statements)[1].tolist()
         return [{"score": 1.0 - float(x)} for x in s]
