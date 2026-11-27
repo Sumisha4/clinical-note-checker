@@ -116,6 +116,11 @@ Recall of target errors, top 10% reviewed, 95% bootstrap interval:
 | MiniCheck-7B | 47.5% (34.4 to 58.3) | 39.1% (35.0 to 43.2) |
 | Word-overlap floor | 12.0% (4.4 to 20.7) | 15.4% (12.5 to 18.4) |
 
+E3 (planted errors in model-written notes, `results/test/claude_e3_report.json`), Claude Sonnet 5.5
+prompt v2: 67.1% of 1,507 errors detected with 4.8% of controls flagged (63.1 to 70.5);
+attribution 97 of 216, negation 193 of 441, wrong value 168 of 190, not mentioned 553 of 660.
+Recall at 10% is 28.5% against a ceiling of 29.8%.
+
 Development set, planted errors detected:
 
 | Error type | Qwen3-8B prompt v1 (untrained) | MiniCheck-7B | AlignScore-large | Word overlap |
@@ -169,9 +174,9 @@ untrained base model starts 23 errors behind MiniCheck on the development set.
 - **Merged, not run**: the counterfactual generator with neutral edits (`notecheck/counterfactual.py`,
   `notecheck/train_sources.py`, `cluster/burst/generate_cf.sbatch`); its data is not generated yet.
   Rewrites that reach the token cap (2,048) are rejected, so no training turn stops halfway.
-- **Claude on E3 is not run yet**: the API credit ran out on 25 November before the first request.
-  `run.py --batch` sends the same requests through the Message Batches API at half price
-  (about $20, an estimate).
+- **Claude on E3 is run** (27 November, batch mode, 22,485 requests). Qwen3-8B notes have the most
+  controls flagged (95 of 917, against 17 of 1,114 for Claude's notes): Qwen's own notes state
+  more that the transcript does not support, so E3 controls there are noisier.
   The QLoRA checker is on `aryan/qlora-checker`; trained on the pilot template data it finds 82 of
   119 development errors (optimistic: the development set uses the same templates).
 - **GPU notes**: Qwen3-8B runs on a 15 GB T4 in 4-bit, half precision. MiniCheck-7B has run on
