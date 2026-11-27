@@ -120,6 +120,8 @@ E3 (planted errors in model-written notes, `results/test/claude_e3_report.json`)
 prompt v2: 67.1% of 1,507 errors detected with 4.8% of controls flagged (63.1 to 70.5);
 attribution 97 of 216, negation 193 of 441, wrong value 168 of 190, not mentioned 553 of 660.
 Recall at 10% is 28.5% against a ceiling of 29.8%.
+Word overlap on E3 (`results/test/lexical_e3_report.json`): 14.1% (12.5 to 21.3); it finds only
+not-mentioned errors (208 of 660), and 0 attribution, 3 negation, 1 wrong value.
 
 Development set, planted errors detected:
 
@@ -177,6 +179,10 @@ untrained base model starts 23 errors behind MiniCheck on the development set.
 - **Claude on E3 is run** (27 November, batch mode, 22,485 requests). Qwen3-8B notes have the most
   controls flagged (95 of 917, against 17 of 1,114 for Claude's notes): Qwen's own notes state
   more that the transcript does not support, so E3 controls there are noisier.
+  A read of 25 of the 95 (27 November) found most high-scoring ones to be boilerplate the
+  transcript never states ("no known allergies", "no changes to her medications", "advised to
+  report any changes"): E3 labels every unedited note sentence supported, so these are label
+  errors, not checker errors. Report it; any E3 analysis that drops them is post hoc.
   The QLoRA checker is on `aryan/qlora-checker`; trained on the pilot template data it finds 82 of
   119 development errors (optimistic: the development set uses the same templates).
 - **GPU notes**: Qwen3-8B runs on a 15 GB T4 in 4-bit, half precision. MiniCheck-7B has run on
