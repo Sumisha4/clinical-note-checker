@@ -56,6 +56,7 @@ PER_VISIT_PER_TYPE = 4          # as the pilot data
 PER_TYPE_BY_SOURCE = {"aci": 4, "mts": 4, "medsynth": 1}
 CONTROLS_PER_EDIT = 2
 ATTEMPTS = 3                    # first greedy, then sampled
+CACHE_CHUNK = 64                # rewrites per cache flush (a requeued job loses at most one chunk)
 
 NEGATION = {"no", "not", "never", "none", "nothing", "without", "denies", "denied", "deny", "negative",
             "n't", "nt", "dont", "doesnt", "didnt", "isnt", "wasnt", "havent", "hasnt", "cannot", "cant",
@@ -295,9 +296,11 @@ def generate(visits: list[dict], rewriter, cache_path: Path | None, per_type: in
     try:
         for attempt in range(attempts):
             need = [t for t in pending if _key(t, attempt) not in cache]
-            if need and rewriter is not None:
-                replies = rewriter.rewrite([prompt(t, turns_of[t["visit"]]) for t in need], attempt)
-                for t, r in zip(need, replies):
+            # rewrite in chunks and flush each one, so a job killed mid-attempt resumes from the cache
+            for c in range(0, len(need) if rewriter is not None else 0, CACHE_CHUNK):
+                chunk = need[c:c + CACHE_CHUNK]
+                replies = rewriter.rewrite([prompt(t, turns_of[t["visit"]]) for t in chunk], attempt)
+                for t, r in zip(chunk, replies):
                     cache[_key(t, attempt)] = r
                     if out:
                         out.write(json.dumps({"key": _key(t, attempt), "visit": t["visit"], "type": t["type"],
