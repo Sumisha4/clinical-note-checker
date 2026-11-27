@@ -93,6 +93,8 @@ def main() -> None:
     ap.add_argument("--max-steps", type=int, default=-1, help="debug: stop after this many optimizer steps")
     ap.add_argument("--limit", type=int, help="debug: use only the first N training examples")
     ap.add_argument("--score-batch", type=int, default=4)
+    ap.add_argument("--eval-steps", type=int, default=50, help="validation loss and checkpoint every N optimizer steps")
+    ap.add_argument("--max-eval", type=int, help="cap the held-out examples used for the in-training validation loss")
     ap.add_argument("--no-4bit", action="store_true", help="load the base model unquantised (CPU smoke tests)")
     a = ap.parse_args()
 
@@ -114,6 +116,8 @@ def main() -> None:
     tok, model = load_base(a.base_model, load_in_4bit=not a.no_4bit)
     enc_train = [x for x in (encode(tok, e, a.max_len) for e in train_ex) if x]
     enc_val = [x for x in (encode(tok, e, a.max_len) for e in val_ex) if x]
+    if a.max_eval:
+        enc_val = enc_val[:a.max_eval]
     dropped = len(train_ex) - len(enc_train)
     if dropped:
         print(f"dropped {dropped} training examples longer than {a.max_len} tokens", flush=True)
@@ -132,7 +136,7 @@ def main() -> None:
         warmup_steps=0.05, weight_decay=0.0, bf16=bf16, fp16=cuda and not bf16,
         gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
         optim="paged_adamw_8bit" if cuda else "adamw_torch", logging_steps=5, eval_strategy="steps" if enc_val else "no",
-        eval_steps=50, save_strategy="steps", save_steps=50, save_total_limit=2,
+        eval_steps=a.eval_steps, save_strategy="steps", save_steps=a.eval_steps, save_total_limit=2,
         report_to="none", seed=a.seed, remove_unused_columns=False,
     )
     trainer = Trainer(model=model, args=args, train_dataset=enc_train, eval_dataset=enc_val or None,
@@ -155,7 +159,7 @@ def main() -> None:
         "n_train": len(enc_train), "n_held_out": len(val_ex), "dropped_too_long": dropped,
         "hyperparameters": {k: getattr(a, k) for k in ("epochs", "lr", "batch", "grad_accum", "lora_r",
                                                        "lora_alpha", "lora_dropout", "val_fraction", "seed",
-                                                       "max_steps", "limit", "no_4bit")},
+                                                       "max_steps", "limit", "no_4bit", "eval_steps", "max_eval")},
         "git_commit": git_commit(), "train_minutes": round(minutes, 1),
         "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         "log_history": trainer.state.log_history, "held_out": held_out,
