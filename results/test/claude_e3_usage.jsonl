@@ -1,0 +1,2 @@
+{"requests": 0, "input": 0, "cache_write": 0, "cache_read": 0, "output": 0, "prompt": "v2", "effort": "high", "parallel": 4}
+{"requests": 22485, "input": 4396410, "cache_write": 3099971, "cache_read": 66474604, "output": 990514, "prompt": "v2", "effort": "high", "parallel": 1, "batch": true}

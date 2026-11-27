@@ -1,0 +1,76 @@
+{
+  "set": "E3",
+  "statements": 4497,
+  "errors": 1507,
+  "controls": 2990,
+  "n_boot": 10000,
+  "seed": 20261109,
+  "threshold": 30.0,
+  "false_flag_rate": 0.04782608695652174,
+  "detected_at_5pct": {
+    "value": 0.6708692767086928,
+    "ci": [
+      0.631431847557045,
+      0.7047217043165587
+    ],
+    "n_boot_used": 10000,
+    "n_visits": 111
+  },
+  "reviewed_at_10pct": 449,
+  "max_recall_at_10pct": 0.2979429329794293,
+  "recall_at_10pct": {
+    "value": 0.2852175081686308,
+    "ci": [
+      0.2780720536256203,
+      0.2914692951698325
+    ],
+    "n_boot_used": 10000,
+    "n_visits": 111
+  },
+  "pr_area": 0.8428618897745735,
+  "by_type": {
+    "attribution": {
+      "n": 216,
+      "detected": 97,
+      "rate": 0.44907407407407407
+    },
+    "negation": {
+      "n": 441,
+      "detected": 193,
+      "rate": 0.4376417233560091
+    },
+    "not_mentioned": {
+      "n": 660,
+      "detected": 553,
+      "rate": 0.8378787878787879
+    },
+    "wrong_value": {
+      "n": 190,
+      "detected": 168,
+      "rate": 0.8842105263157894
+    }
+  },
+  "by_model": {
+    "Qwen3-8B": {
+      "errors": 467,
+      "detected": 310,
+      "rate": 0.6638115631691649,
+      "controls": 917,
+      "controls_flagged": 95
+    },
+    "claude-sonnet-5-5": {
+      "errors": 557,
+      "detected": 371,
+      "rate": 0.6660682226211849,
+      "controls": 1114,
+      "controls_flagged": 17
+    },
+    "gemma-3-27b-it": {
+      "errors": 483,
+      "detected": 330,
+      "rate": 0.6832298136645962,
+      "controls": 959,
+      "controls_flagged": 31
+    }
+  }
+}
