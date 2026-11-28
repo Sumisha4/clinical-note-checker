@@ -1,6 +1,7 @@
 #!/bin/bash
 # Shortcut probe (experiment 3): the neutral paraphrases of the 280 probe sentences, with the
-# generator's rewriting model, prompt and checks (notecheck/probe.py). About 280 rewrites: minutes.
+# generator's rewriting model, prompt and checks (notecheck/probe.py). Up to 8 tries per sentence:
+# 280 to about 1,700 rewrites. The cache keeps finished ones, so a rerun after a timeout resumes.
 # Run after prep_cf.sh (same environment, same downloaded weights), from $WORK:
 #     sbatch repo/cluster/burst/probe.sbatch
 # Then commit data/probe/ (probe_statements.jsonl, probe_transcripts.jsonl, probe_counts.json).
@@ -10,7 +11,7 @@
 #SBATCH --gres=gpu:2
 #SBATCH --cpus-per-task=24
 #SBATCH --mem=160G
-#SBATCH --time=01:00:00
+#SBATCH --time=03:00:00
 #SBATCH --output=probe_%j.out
 set -e
 WORK=${WORK:-$SCRATCH/checker}

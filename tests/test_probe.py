@@ -76,6 +76,20 @@ def test_cut_off_rewrite_is_rejected(tmp_path):
     assert {s["base_visit"] for s in st} == {"V2"}
 
 
+def test_late_attempt_is_accepted(tmp_path):
+    # the generator stops after 3 tries; the probe keeps sampling, and the same check decides
+    class Late(Para):
+        def rewrite(self, prompts, attempt):
+            if attempt < 5:
+                return [re.search(r"TARGET turn \(\w+\):\n(.*)", m[1]["content"], re.S).group(1) for m in prompts]
+            return super().rewrite(prompts, attempt)
+    st, _, counts = probe.build(VISITS, Late(), tmp_path / "cache.jsonl")
+    assert probe.ATTEMPTS > 5 and counts["accepted_attempt5"] == 2 and len(st) == 6
+    assert counts["rejected:unchanged or empty"] == 10 and counts["attempts"] == probe.ATTEMPTS
+    _, _, few = probe.build(VISITS, Late(), tmp_path / "cache3.jsonl", attempts=3)
+    assert few.get("sentences", 0) == 0 and few["dropped_no_rewrite"] == 2
+
+
 def test_unpaired_probe_is_refused(tmp_path):
     st, _, _ = probe.build(VISITS, Para(), tmp_path / "cache.jsonl")
     with pytest.raises(ValueError, match="not paired"):
