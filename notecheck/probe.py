@@ -22,7 +22,8 @@ The neutral rewrites use the generator's own prompt, rewriting model and rule ch
 (counterfactual.prompt, check, HFRewriter), so a probe edit looks like a training edit. Each
 neutral transcript carries a single sentence and differs from the original in that one turn.
 A sentence whose rewrite fails every attempt is dropped from all three conditions, so the
-conditions are always paired.
+conditions are always paired. The probe allows more attempts than the generator (ATTEMPTS below):
+the checks are the same, only the number of tries differs.
 
 A word-overlap probe needs no new data; probe_eval computes it on the development set.
 
@@ -43,7 +44,7 @@ from collections import Counter
 from pathlib import Path
 
 from .baselines.common import read_jsonl
-from .counterfactual import ATTEMPTS, _key, _read_cache, check, clean, evidence_turn, prompt
+from .counterfactual import _key, _read_cache, check, clean, evidence_turn, prompt
 from .devset import ROOT, SOURCE, note_sentences
 from .transcripts import aci_turns
 
@@ -56,6 +57,12 @@ CONDITIONS = ("original", "swap", "neutral")
 # from an edited one, so the cap is raised and a reply under MIN_LENGTH of the original is rejected.
 MAX_NEW_TOKENS = 1200
 MIN_LENGTH = 0.6
+# The generator tries 3 times (first greedy, then sampled). On ACI turns it kept only 412 of 1,526
+# neutral rewrites (data/train/cf_aci_counts.json), most rejected as "negation changed": the check
+# counts yes, yeah and no, and a paraphrase of a long spoken turn drops some of them. The probe has
+# only 280 sentences, so it samples more often instead of loosening the check; every accepted
+# rewrite passes exactly the check a training edit passes.
+ATTEMPTS = 8
 
 
 def dev_visits(source: Path = SOURCE, dev_transcripts: Path = DEV_TRANSCRIPTS) -> list[dict]:
@@ -125,13 +132,14 @@ def rewrite_all(tasks: list[dict], turns_of: dict[str, list[dict]], rewriter, ca
     return accepted
 
 
-def build(visits: list[dict], rewriter=None, cache_path: Path | None = None) -> tuple[list, list, dict]:
+def build(visits: list[dict], rewriter=None, cache_path: Path | None = None,
+          attempts: int = ATTEMPTS) -> tuple[list, list, dict]:
     tasks = carried_sentences(visits)
     turns_of = {v["id"]: v["turns"] for v in visits}
     ids = [v["id"] for v in visits]
     partner = {b: ids[(i + 1) % len(ids)] for i, b in enumerate(ids)}
-    stats = Counter(visits=len(visits), carried_sentences=len(tasks))
-    accepted = rewrite_all(tasks, turns_of, rewriter, cache_path, stats)
+    stats = Counter(visits=len(visits), carried_sentences=len(tasks), attempts=attempts)
+    accepted = rewrite_all(tasks, turns_of, rewriter, cache_path, stats, attempts)
 
     statements, transcripts = [], []
     for v in ids:                                    # one original and one swap transcript per visit
@@ -176,6 +184,7 @@ def main() -> None:
                                     "Omit to build from cached replies only")
     ap.add_argument("--no-4bit", action="store_true")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--attempts", type=int, default=ATTEMPTS, help="rewrites tried per sentence (first greedy)")
     ap.add_argument("--cache", default="runs/probe/cache.jsonl")
     ap.add_argument("--out-dir", default=str(OUT_DIR))
     ap.add_argument("--dry-run", action="store_true", help="print counts and the first prompt; write nothing")
@@ -196,7 +205,7 @@ def main() -> None:
         cache.parent.mkdir(parents=True, exist_ok=True)
         rewriter = HFRewriter(a.model, load_in_4bit=not a.no_4bit, batch_size=a.batch_size,
                               max_new_tokens=MAX_NEW_TOKENS)
-    st, tr, counts = build(visits, rewriter, cache)
+    st, tr, counts = build(visits, rewriter, cache, a.attempts)
     old = Path(a.out_dir) / "probe_counts.json"
     counts["rewriter"] = a.model or (json.loads(old.read_text()).get("rewriter") if old.exists() else None)
     write(st, tr, counts, Path(a.out_dir))
