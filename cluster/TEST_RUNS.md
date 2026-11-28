@@ -20,10 +20,20 @@ For Colab, upload it to your Google Drive.
 Prompt v1 is pinned in `FINAL_PROMPTS`; `--test-set` uses it. Use one notebook version per test set:
 a Kaggle session stops at 12 hours, and E2 and E3 are each about 2.5 times E1.
 
-Cell 1 (setup, same as the notes run):
+Cell 1 (setup). Kaggle unzips an uploaded zip itself and mounts it under
+`/kaggle/input/datasets/<user>/<dataset>/`, not `/kaggle/input/<dataset>/`, so the cell searches for it:
 
     !pip install -q -U bitsandbytes accelerate "transformers>=4.51"
-    !mkdir -p /kaggle/working/repo && cd /kaggle/working/repo && unzip -oq /kaggle/input/test-inputs/test_inputs.zip || cp -r /kaggle/input/test-inputs/* .
+    import glob, os, subprocess
+    os.makedirs("/kaggle/working/repo", exist_ok=True)
+    zips = glob.glob("/kaggle/input/**/test_inputs.zip", recursive=True)
+    pkgs = [p for p in glob.glob("/kaggle/input/**/notecheck", recursive=True) if os.path.isdir(p)]
+    print("zip:", zips, "\nunzipped:", pkgs)
+    if zips:
+        subprocess.run(["unzip", "-oq", zips[0], "-d", "/kaggle/working/repo"], check=True)
+    elif pkgs:
+        subprocess.run(f"cp -r {os.path.dirname(pkgs[0])}/* /kaggle/working/repo/", shell=True, check=True)
+    !ls /kaggle/working/repo /kaggle/working/repo/data/eval
 
 Cell 2 (set `S` to e1, then e2, then e3 in later versions):
 
