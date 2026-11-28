@@ -1,0 +1,20 @@
+{
+ "anli_contradiction": 41965,
+ "anli_neutral": 68789,
+ "control": 52111,
+ "errors": 110754,
+ "premises": 10723,
+ "statements": 162865,
+ "source": "facebook/anli",
+ "revision": "default",
+ "rounds": [
+  "train_r1",
+  "train_r2",
+  "train_r3"
+ ],
+ "per_round": {
+  "train_r1": 16946,
+  "train_r2": 45460,
+  "train_r3": 100459
+ }
+}
