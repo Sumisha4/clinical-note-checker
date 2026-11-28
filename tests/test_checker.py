@@ -104,3 +104,25 @@ def test_anli_rows_load_as_training_examples(tmp_path):
     (tmp_path / "t.jsonl").write_text("".join(json.dumps(t) + "\n" for t in tr))
     ex = data.load(tmp_path / "s.jsonl", tmp_path / "t.jsonl")
     assert ex[0]["answer"] == data.UNSUPPORTED and ex[0]["transcript"] == "[1] passage: Rome is in Italy."
+
+
+def test_anli_size_matched_sample_is_reproducible_and_mixes_cleanly(tmp_path):
+    from notecheck.checker import anli
+    rows = [{"uid": str(i), "premise": f"Premise {i // 3}.", "hypothesis": f"Claim {i}.", "label": i % 3} for i in range(60)]
+    st, tr, _ = anli.convert(rows)
+    a = anli.sample(st, tr, 20, seed=0)
+    assert a == anli.sample(st, tr, 20, seed=0) and a != anli.sample(st, tr, 20, seed=1)
+    assert len(a[0]) == 20 and {s["visit_id"] for s in a[0]} == {t["visit_id"] for t in a[1]}
+
+    cf = [{"id": f"CF-{i}", "visit_id": "D2N001~cf", "base_visit": "D2N001", "source": "aci", "statement": "s",
+           "is_error": False, "error_type": "control"} for i in range(5)]
+    (tmp_path / "cf_statements.jsonl").write_text("".join(json.dumps(s) + "\n" for s in cf))
+    (tmp_path / "cf_transcripts.jsonl").write_text(json.dumps({"visit_id": "D2N001~cf", "base_visit": "D2N001",
+                                                              "source": "aci", "turns": []}) + "\n")
+    anli._write(tmp_path, "anli", st, tr, {})
+    import sys
+    sys.argv = ["anli", "--out-dir", str(tmp_path), "--match", str(tmp_path / "cf")]
+    anli.main()
+    matched = anli._read(tmp_path / "anli_matched_statements.jsonl")
+    both = anli._read(tmp_path / "cf_anli_statements.jsonl")
+    assert len(matched) == 5 and len(both) == 10 and [s["id"] for s in both[:5]] == [s["id"] for s in cf]

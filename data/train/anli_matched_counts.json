@@ -1,0 +1,8 @@
+{
+ "sampled_from": "data/train/anli_statements.jsonl",
+ "seed": 0,
+ "matched_to": "data/train/cf_full",
+ "statements": 46192,
+ "premises": 9841,
+ "errors": 31416
+}

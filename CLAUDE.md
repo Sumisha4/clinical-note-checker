@@ -226,6 +226,22 @@ Each list is in the order the tasks should be done. "Waits on" names what must e
 6. Run each trained checker once on E1, E2 and E3. Waits on Sumisha's 4.
 7. Run experiments 1 and 2 (training data, neutral edits) and send the outputs to Sumisha.
 
+**Experiment 1 design, decided 28 November 2026, before any trained-checker test run.** Neither
+the plan nor this file fixed the ANLI sizes, so they are size-matched to keep data type separate
+from data size:
+- *ANLI only* (`anli_matched`): a random sample of ANLI R1 to R3 training examples (entailment is
+  supported; neutral and contradiction are not) with as many statements as the full counterfactual
+  set `cf_full` (46,192), seed 0. The full set it samples from is `data/train/anli_*` (162,865 statements,
+  facebook/anli revision 8e4813d81f46d313dac7892e1c28076917cfcdf9).
+- *Both* (`cf_full_anli`): `cf_full` plus that same sample.
+- Both files come from `python -m notecheck.checker.anli --match data/train/cf_full --seed 0` and are
+  committed before training, except the mixed file, which is `cf_full_*` followed by `anli_matched_*` and
+  is identified by its SHA-256 in the run config. Every variant is trained with the same script and settings as the
+  counterfactual checker (one epoch, batch 1 with 16 accumulation steps, lr 1e-4, LoRA r 16), so the
+  ANLI-only run takes the same number of steps as `cf_full` and the mixed run twice as many.
+- The earlier run on all 162,865 ANLI examples is a development-set data point only. Test runs use
+  the matched checkers. Experiment 2 on the test sets compares `cf_full` with `cf_full_noneutral`.
+
 ### Schedule to the deadline: 3 December 2026
 
 Done: Sumisha 2 and 5 for E1 and E2 (Claude), the Claude notes for E3, Claude's and Qwen's final

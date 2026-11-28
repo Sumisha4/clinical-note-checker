@@ -1,6 +1,7 @@
 """ANLI as checker training data (experiment 1, the "training data" comparison).
 
     python -m notecheck.checker.anli --out-dir data/train          # writes anli_statements.jsonl, ...
+    python -m notecheck.checker.anli --match data/train/cf_full    # size-matched sample + cf_full mix
 
 Adversarial NLI (Nie et al., 2020; Hugging Face ``facebook/anli``), rounds R1 to R3, all training
 examples. Each premise becomes a one-turn "transcript" (speaker ``passage``) and each hypothesis a
@@ -17,6 +18,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import random
 from collections import Counter
 from pathlib import Path
 
@@ -46,11 +48,53 @@ def convert(rows: list[dict]) -> tuple[list[dict], list[dict], dict]:
     return statements, transcripts, dict(sorted(counts.items()))
 
 
+def sample(statements: list[dict], transcripts: list[dict], n: int, seed: int) -> tuple[list[dict], list[dict]]:
+    """A random sample of n statements (fixed seed) and the premises they use, in file order."""
+    keep = set(random.Random(seed).sample(range(len(statements)), n))
+    st = [s for i, s in enumerate(statements) if i in keep]
+    used = {s["visit_id"] for s in st}
+    return st, [t for t in transcripts if t["visit_id"] in used]
+
+
+def _read(path: Path) -> list[dict]:
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(l) for l in f if l.strip()]
+
+
+def _write(out: Path, tag: str, statements: list[dict], transcripts: list[dict], counts: dict) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    for name, items in ((f"{tag}_statements.jsonl", statements), (f"{tag}_transcripts.jsonl", transcripts)):
+        with open(out / name, "w", encoding="utf-8") as f:
+            for it in items:
+                f.write(json.dumps(it, ensure_ascii=False, sort_keys=True) + "\n")
+    (out / f"{tag}_counts.json").write_text(json.dumps(counts, indent=1) + "\n")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out-dir", default="data/train")
     ap.add_argument("--revision", help="facebook/anli dataset revision (commit); default: the current one")
+    ap.add_argument("--match", help="size-matched runs (experiment 1): prefix of a training set, e.g. "
+                    "data/train/cf_full; writes anli_matched_* (an ANLI sample of the same size, read from "
+                    "<out-dir>/anli_*) and <name>_anli_* (that set plus the sample)")
+    ap.add_argument("--seed", type=int, default=0, help="sampling seed for --match")
     a = ap.parse_args()
+    out = Path(a.out_dir)
+
+    if a.match:
+        base = Path(a.match)
+        cf_st, cf_tr = _read(Path(f"{base}_statements.jsonl")), _read(Path(f"{base}_transcripts.jsonl"))
+        an_st, an_tr = _read(out / "anli_statements.jsonl"), _read(out / "anli_transcripts.jsonl")
+        st, tr = sample(an_st, an_tr, len(cf_st), a.seed)
+        info = {"sampled_from": str(out / "anli_statements.jsonl"), "seed": a.seed, "matched_to": str(base),
+                "statements": len(st), "premises": len(tr), "errors": sum(s["is_error"] for s in st)}
+        _write(out, "anli_matched", st, tr, info)
+        both = f"{base.name}_anli"
+        _write(out, both, cf_st + st, cf_tr + tr,
+               {**info, "statements": len(cf_st) + len(st), "from_matched_set": len(cf_st), "from_anli": len(st),
+                "errors": sum(s["is_error"] for s in cf_st + st)})
+        print(json.dumps(info, indent=1), f"\nwrote anli_matched_* and {both}_* to {out}")
+        return
 
     from datasets import load_dataset
     ds = load_dataset("facebook/anli", revision=a.revision)
@@ -58,13 +102,7 @@ def main() -> None:
     statements, transcripts, counts = convert(rows)
     counts.update(source="facebook/anli", revision=a.revision or "default", rounds=list(ROUNDS),
                   per_round={s: ds[s].num_rows for s in ROUNDS})
-    out = Path(a.out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    for name, items in (("anli_statements.jsonl", statements), ("anli_transcripts.jsonl", transcripts)):
-        with open(out / name, "w", encoding="utf-8") as f:
-            for it in items:
-                f.write(json.dumps(it, ensure_ascii=False, sort_keys=True) + "\n")
-    (out / "anli_counts.json").write_text(json.dumps(counts, indent=1) + "\n")
+    _write(out, "anli", statements, transcripts, counts)
     print(json.dumps(counts, indent=1))
 
 
