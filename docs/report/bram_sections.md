@@ -1,4 +1,4 @@
-# Report sections: counterfactual data, E3 notes, AlignScore, shortcut probe (draft, Bram)
+# Report sections: counterfactual data, E3 notes, baseline runs, shortcut probe (draft, Bram)
 
 Draft for the final report. Every number cites the file it comes from (CLAUDE.md rule 4).
 Items marked **[pending]** wait on runs that have not happened yet. Section numbers are
@@ -107,7 +107,7 @@ bootstrap interval over visits; `results/test/alignscore_e{1,2,3}_report.json`):
 |---|---|---|---|
 | E1 | 14.8% (5.3 to 24.2) | 47.5% | −32.8 points (−45.2 to −18.2) |
 | E2 | 26.4% (22.9 to 29.9) | 39.1% | −12.7 points (−17.2 to −8.5) |
-| E3 | 16.9% (15.1 to 19.0); ceiling 29.8% | **[pending]** | |
+| E3 | 16.9% (15.1 to 19.0); ceiling 29.8% | 28.7% (28.0 to 29.2) | |
 
 On E3, with no more than 5% of controls flagged, AlignScore detects 12.9% of the planted errors
 (8.7 to 17.4): attribution 18 of 216, negation 17 of 441, wrong value 41 of 190, not mentioned
@@ -121,7 +121,53 @@ comparing against a dialogue-capable 7B checker (MiniCheck) rather than a classi
 
 ---
 
-## X.4 Experiment 3: shortcut probe
+## X.4 Prompted Qwen3-8B and MiniCheck on E3
+
+**Prompted Qwen3-8B** is the untrained base model of our checker, given the same task as a
+prompt (prompt v1, chosen on the development set; five sampled ratings at temperature 0.7,
+averaged). It shows how much of the checker's performance the base model already has. On the
+development set it detects 42 of 119 planted errors (`results/dev/dev_report.json`). On the test
+sets, each run once (`results/test/qwen_e{1,2}_report.json`):
+
+| Set | Qwen3-8B v1 | MiniCheck-7B | Difference (Qwen − MiniCheck) |
+|---|---|---|---|
+| E1 | 22.5% (11.9 to 33.1) | 47.5% | −25.0 points (−35.6 to −12.1) |
+| E2 | 45.4% (41.1 to 49.3) | 39.1% | +6.3 points (1.8 to 10.4) |
+| E3 | **[pending]** | | |
+
+The untrained model is already above MiniCheck on E2 but far below it on E1. So for H1 the
+training has the most to make up on E1. Its scores are coarse: 1,934 of 2,072 E1 scores and 4,346 of
+4,922 E2 scores are exactly 0. The recall metric resolves tied scores in expectation, so a model
+that outputs few distinct scores gets no ordering for free.
+
+**MiniCheck-7B on E3** (`results/test/minicheck_e3_report.json`). With no more than 5% of controls
+flagged, MiniCheck detects 53.9% of the 1,507 planted errors (48.2 to 59.8), against 67.1% for
+Claude Sonnet 5.5 (`results/test/claude_e3_report.json`). The gap is mostly attribution:
+
+| Error type | MiniCheck-7B | Claude Sonnet 5.5 | AlignScore | Word overlap |
+|---|---|---|---|---|
+| Attribution (216) | 25 | 97 | 18 | 0 |
+| Negation (441) | 155 | 193 | 17 | 3 |
+| Wrong value (190) | 143 | 168 | 41 | 1 |
+| Not mentioned (660) | 490 | 553 | 118 | 208 |
+| All (1,507) | 813 (53.9%) | 1,011 (67.1%) | 194 (12.9%) | 212 (14.1%) |
+
+MiniCheck finds missing facts and changed values but rarely notices a fact moved to another
+person: 12% of attribution errors, against 45% for Claude. This repeats the development-set
+pattern on notes from three different models. It is the error that counterfactual attribution
+edits are designed to teach. On E3, recall at 10% reviewed is near its ceiling of 29.8% for
+both MiniCheck (28.7%) and Claude (28.5%), so detection with at most 5% of controls flagged is the
+measure that separates systems there.
+
+**How the runs were made.** Kaggle and Colab GPUs cannot see the private repository, so the test
+sets were sent to them without answer keys: ids were replaced by random codes and rows shuffled
+(`notecheck/test_bundle.py`), and the key stayed local. Each score file was mapped back to the real
+ids after the run, which checks that every statement was scored exactly once. Qwen on E1 ran on a
+Kaggle T4, which stopped at its 12-hour limit after 2,019 statements. A second session finished
+the other 53 from the partial file, whose lines it left unchanged. Qwen on E2 and E3, and
+MiniCheck on E3, ran on a Colab L4.
+
+## X.5 Experiment 3: shortcut probe
 
 **Question.** Does a checker judge a sentence by reading the transcript, or by surface cues? Two
 cues are plausible. A checker might rate a sentence by its wording alone, without reading the
@@ -160,7 +206,7 @@ neutral excess than the one trained with them.
 
 ---
 
-## X.5 Limitations these sections raise
+## X.6 Limitations these sections raise
 
 - **Rule checks are lexical.** They confirm that numbers, negation words and person words changed
   as required, but they cannot confirm that the meaning changed. A negation edit that adds "no"
@@ -169,5 +215,7 @@ neutral excess than the one trained with them.
   from turns that are easy to paraphrase. This may bias them towards shorter or simpler turns.
 - **Probe sentences come from the development visits**, which were also used to tune checkers. The
   probe measures behaviour, not test performance, but it is not fully independent of tuning.
+- **Qwen ran on two GPU types** (T4 for E1, L4 for E2 and E3). The model, 4-bit loading, precision,
+  prompt and sampling are the same; sampled ratings are not deterministic on any hardware.
 - **Swap partners are fixed** (the next visit in sorted order), so some swapped transcripts may
   still support a generic sentence. The strict carrying check limits this but cannot rule it out.
