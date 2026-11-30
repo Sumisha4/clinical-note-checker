@@ -218,10 +218,12 @@ threshold (at most 5% of development controls flagged).
 
 | System | Original flagged | Swap flagged | Swap higher | Neutral flagged | Neutral excess | Neutral higher |
 |---|---|---|---|---|---|---|
-| cf_full (ours) | [pending] | | | | | |
-| cf_full, no neutral edits | [pending] | | | | | |
-| Qwen3-8B, prompt v1 | [pending] | | | | | |
-| MiniCheck-7B | [pending] | | | | | |
+| cf_full (ours) | 1.0 (0.0 to 3.4) | 77.8 (63.6 to 89.8) | 98.0 (95.3 to 100.0) | 0.0 (0.0 to 0.0) | -1.0 (-3.4 to 0.0) | 62.1 (50.0 to 72.9) |
+| cf_full, no neutral edits | 1.0 (0.0 to 3.0) | 85.9 (72.1 to 95.6) | 98.0 (95.8 to 100.0) | 1.0 (0.0 to 3.0) | 0.0 (0.0 to 0.0) | 76.8 (68.9 to 84.3) |
+| ANLI only (size-matched) | 5.1 (0.0 to 9.5) | 96.0 (91.3 to 100.0) | 99.0 (97.1 to 100.0) | 3.0 (0.0 to 6.3) | -2.0 (-6.3 to 2.5) | 42.4 (29.8 to 56.0) |
+| Claude Sonnet 5.5, prompt v2 | 2.0 (0.0 to 4.6) | 99.0 (97.1 to 100.0) | 99.0 (97.1 to 100.0) | 4.0 (1.1 to 6.9) | 2.0 (0.0 to 4.7) | 61.6 (54.3 to 69.4) |
+| Qwen3-8B, prompt v1 | 3.0 (0.0 to 6.5) | 71.7 (63.7 to 80.4) | 84.8 (81.0 to 89.0) | 3.0 (0.0 to 6.2) | 0.0 (-2.9 to 2.7) | 49.0 (46.6 to 51.5) |
+| MiniCheck-7B | 3.0 (0.0 to 5.7) | 98.0 (95.8 to 100.0) | 99.0 (97.1 to 100.0) | 5.1 (1.1 to 9.2) | 2.0 (0.0 to 5.0) | 46.5 (34.4 to 61.7) |
 | AlignScore-large | 1.0 (0.0 to 3.7) | 17.2 (10.0 to 25.9) | 87.9 (78.2 to 93.9) | 2.0 (0.0 to 5.5) | 1.0 (0.0 to 3.6) | 50.0 (40.1 to 63.0) |
 | Word overlap | 0.0 (0.0 to 0.0) | 44.4 (36.6 to 52.7) | 99.0 (97.1 to 100.0) | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 59.6 (50.5 to 68.4) |
 
@@ -232,21 +234,36 @@ Development set split at median word overlap (errors detected; controls flagged)
 
 | System | Errors, high overlap (54) | Errors, low overlap (65) | Controls, high overlap (129) | Controls, low overlap (106) |
 |---|---|---|---|---|
-| cf_full (ours) | [pending] | | | |
-| cf_full, no neutral edits | [pending] | | | |
-| Qwen3-8B, prompt v1 | [pending] | | | |
-| MiniCheck-7B | [pending] | | | |
+| cf_full (ours) | 34 | 42 | 3 | 6 |
+| cf_full, no neutral edits | 40 | 48 | 4 | 7 |
+| ANLI only (size-matched) | 22 | 40 | 2 | 9 |
+| Claude Sonnet 5.5, prompt v2 | 25 | 50 | 3 | 8 |
+| Qwen3-8B, prompt v1 | 14 | 28 | 5 | 6 |
+| MiniCheck-7B | 22 | 43 | 0 | 11 |
 | AlignScore-large | 6 | 11 | 6 | 5 |
 | Word overlap | 0 | 10 | 0 | 11 |
 
-**Reading so far (the two non-trained baselines).** Both read the transcript: removing the
-evidence raises word overlap's score for 99.0% of sentences and AlignScore's for 87.9%. Neither
-turns that into flags. At its development threshold, word overlap flags 44.4% of swapped
-sentences and AlignScore 17.2%, likely because another visit's transcript still shares much of a clinical
-sentence's vocabulary. Paraphrasing the carrying turn does not cause false flags for either
-(neutral excess 0.0 and 1.0 points). Word overlap detects no development error that reuses the
-transcript's words (0 of 54 high-overlap errors), which is the overlap shortcut by construction.
-[pending: the trained checkers against the prediction above; MiniCheck and Qwen.]
+**Reading.** All values are from `results/probe/probe_report.json`. With 99 sentences from 18
+visits the intervals are wide, so differences of a few points are not distinguishable.
+
+- *Neutral edits (the prediction).* At the development threshold, paraphrasing the carrying turn
+  causes no extra flags for either trained checker (neutral excess -1.0 with neutral edits, 0.0
+  without). The threshold-free measure moves in the predicted direction. Without neutral edits the
+  checker's score rises after a paraphrase for 76.8% of sentences (68.9 to 84.3); with them, 62.1%
+  (50.0 to 72.9). The intervals overlap, so this is suggestive, not shown. Neutral edits appear to
+  reduce how much an edited-looking turn raises the score. At the operating threshold neither checker
+  turns that into false flags.
+- *Using the transcript.* Every system's score rises when the evidence is swapped out for most
+  sentences (swap higher 84.8% to 99.0%), so none ignores the transcript. At the operating
+  threshold, MiniCheck, Claude and the ANLI-only checker flag 96% to 99% of swapped sentences. The
+  counterfactual checkers flag fewer: 77.8% with neutral edits and 85.9% without. Prompted Qwen3-8B
+  flags 71.7%, AlignScore 17.2% and word overlap 44.4%, likely because another visit's transcript
+  still shares much of a clinical sentence's vocabulary.
+- *Word overlap.* The counterfactual checkers detect more development errors that reuse the
+  transcript's words (34 and 40 of 54 high-overlap errors) than Claude (25), MiniCheck (22) or the
+  ANLI-only checker (22). Word overlap itself detects none of them. Counterfactual training
+  therefore does not lean on word overlap. The development errors are planted edits of the same four kinds
+  that counterfactual training uses, though, so this comparison may flatter it.
 
 ---
 
