@@ -127,15 +127,19 @@ comparing against a dialogue-capable 7B checker (MiniCheck) rather than a classi
 prompt (prompt v1, chosen on the development set; five sampled ratings at temperature 0.7,
 averaged). It shows how much of the checker's performance the base model already has. On the
 development set it detects 42 of 119 planted errors (`results/dev/dev_report.json`). On the test
-sets, each run once (`results/test/qwen_e{1,2}_report.json`):
+sets, each run once (`results/test/qwen_e{1,2,3}_report.json`):
 
 | Set | Qwen3-8B v1 | MiniCheck-7B | Difference (Qwen − MiniCheck) |
 |---|---|---|---|
 | E1 | 22.5% (11.9 to 33.1) | 47.5% | −25.0 points (−35.6 to −12.1) |
 | E2 | 45.4% (41.1 to 49.3) | 39.1% | +6.3 points (1.8 to 10.4) |
-| E3 | **[pending]** | | |
+| E3 | 22.8% (21.1 to 24.3); ceiling 29.8% | 28.7% | |
 
-The untrained model is already above MiniCheck on E2 but far below it on E1. So for H1 the
+On E3, with no more than 5% of controls flagged, it detects 23.9% of the planted errors (21.3
+to 28.5; `results/test/qwen_e3_report.json`): attribution 29 of 216, negation 89 of 441, wrong
+value 56 of 190, not mentioned 186 of 660.
+
+The untrained model is already above MiniCheck on E2 but far below it on E1 and E3. So for H1 the
 training has the most to make up on E1. Its scores are coarse: 1,934 of 2,072 E1 scores and 4,346 of
 4,922 E2 scores are exactly 0. The recall metric resolves tied scores in expectation, so a model
 that outputs few distinct scores gets no ordering for free.
