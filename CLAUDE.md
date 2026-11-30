@@ -123,6 +123,18 @@ Recall at 10% is 28.5% against a ceiling of 29.8%.
 Word overlap on E3 (`results/test/lexical_e3_report.json`): 14.1% (12.5 to 21.3); it finds only
 not-mentioned errors (208 of 660), and 0 attribution, 3 negation, 1 wrong value.
 
+**Our checker (`cf_full`) on the test sets** (`results/test/final_scores_cf_full.json`, scored
+29 November): E1 29.0% (14.9 to 41.5), E2 35.3% (31.0 to 39.8). **H1 not supported** (against
+MiniCheck: E1 -18.5, -30.8 to -6.8; E2 -3.8, -8.5 to +0.4). **H2 not supported** (against Claude:
+E1 -16.9, -33.4 to -6.1; E2 -18.5, -23.0 to -14.4). On E3 it detects 69.6% (64.9 to 73.9), level with
+Claude (+2.5 points, Holm p 0.23): attribution 214 of 216, negation 150 of 441, wrong value 164 of 190,
+not mentioned 521 of 660. Missing for the final table: Qwen on E1 to E3 and MiniCheck on E3.
+Experiment 2 (`results/test/cf_full_vs_cf_full_noneutral_e*.json`): without neutral edits recall is
+higher on E1 (+7.5, -18.3 to 0.0) and E2 (+6.3, 3.8 to 8.8) and level on E3 (-1.9, -4.9 to +0.7).
+Experiment 1, ANLI-only half (`results/test/cf_full_vs_anli_matched_e*.json`): `anli_matched` is
+level with `cf_full` on E1 (+11.9 for ANLI, -1.9 to +26.6) and E2 (+2.1, -1.9 to +6.4); `cf_full` is
+15.3 points ahead on E3 (10.3 to 20.5). These are experiments: `cf_full` stays our checker for H1 and H2.
+
 Development set, planted errors detected:
 
 | Error type | Qwen3-8B prompt v1 (untrained) | MiniCheck-7B | AlignScore-large | Word overlap |
@@ -241,6 +253,14 @@ from data size:
   ANLI-only run takes the same number of steps as `cf_full` and the mixed run twice as many.
 - The earlier run on all 162,865 ANLI examples is a development-set data point only. Test runs use
   the matched checkers. Experiment 2 on the test sets compares `cf_full` with `cf_full_noneutral`.
+
+**Our checker for H1 and H2 is `cf_full`** (score files `results/test/checker_cf_full_e*.jsonl`),
+decided 29 November 2026, before any metric was computed on a trained checker's test scores. It is
+the method the plan proposes (counterfactual data with neutral edits). `cf_full_noneutral` finds more
+development errors (88 against 76 of 119), but the development set's planted errors are template
+edits, not rewritten turns, so it cannot show the edit shortcut that neutral edits are meant to
+remove; it is reported as experiment 2. Every other trained checker is an experiment, not a test of
+H1 or H2.
 
 ### Schedule to the deadline: 3 December 2026
 
