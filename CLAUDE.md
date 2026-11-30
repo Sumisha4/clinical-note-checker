@@ -115,6 +115,9 @@ Recall of target errors, top 10% reviewed, 95% bootstrap interval:
 | Claude Sonnet 5.5, prompt v2 | 45.9% (33.3 to 62.7) | 53.8% (49.8 to 58.2) |
 | MiniCheck-7B | 47.5% (34.4 to 58.3) | 39.1% (35.0 to 43.2) |
 | Word-overlap floor | 12.0% (4.4 to 20.7) | 15.4% (12.5 to 18.4) |
+| AlignScore-large | 14.8% (5.3 to 24.2) | 26.4% (22.9 to 29.9) |
+| Qwen3-8B prompt v1 (untrained) | 22.5% (11.9 to 33.1) | 45.4% (41.1 to 49.3) |
+| **Ours, `cf_full`** | 29.0% (14.9 to 41.5) | 35.3% (31.0 to 39.8) |
 
 E3 (planted errors in model-written notes, `results/test/claude_e3_report.json`), Claude Sonnet 5.5
 prompt v2: 67.1% of 1,507 errors detected with 4.8% of controls flagged (63.1 to 70.5);
@@ -127,8 +130,10 @@ not-mentioned errors (208 of 660), and 0 attribution, 3 negation, 1 wrong value.
 29 November): E1 29.0% (14.9 to 41.5), E2 35.3% (31.0 to 39.8). **H1 not supported** (against
 MiniCheck: E1 -18.5, -30.8 to -6.8; E2 -3.8, -8.5 to +0.4). **H2 not supported** (against Claude:
 E1 -16.9, -33.4 to -6.1; E2 -18.5, -23.0 to -14.4). On E3 it detects 69.6% (64.9 to 73.9), level with
-Claude (+2.5 points, Holm p 0.23): attribution 214 of 216, negation 150 of 441, wrong value 164 of 190,
-not mentioned 521 of 660. Missing for the final table: Qwen on E1 to E3 and MiniCheck on E3.
+Claude (+2.5 points, Holm p 0.45): attribution 214 of 216, negation 150 of 441, wrong value 164 of 190,
+not mentioned 521 of 660. Every baseline is in the final table (rerun 30 November). On E3 MiniCheck detects
+53.9% (48.2 to 59.8) and untrained Qwen 23.9% (21.3 to 28.5). Untrained Qwen is above our checker on E2
+(10.1 points, Holm p 0.002): training lowered E2 recall.
 Experiment 2 (`results/test/cf_full_vs_cf_full_noneutral_e*.json`): without neutral edits recall is
 higher on E1 (+7.5, -18.3 to 0.0) and E2 (+6.3, 3.8 to 8.8) and level on E3 (-1.9, -4.9 to +0.7).
 Experiment 1, ANLI-only half (`results/test/cf_full_vs_anli_matched_e*.json`): `anli_matched` is
