@@ -1,0 +1,20 @@
+{
+ "accepted_attempt0": 67,
+ "accepted_attempt1": 7,
+ "accepted_attempt2": 11,
+ "accepted_attempt3": 4,
+ "accepted_attempt4": 3,
+ "accepted_attempt5": 1,
+ "accepted_attempt6": 3,
+ "accepted_attempt7": 3,
+ "attempts": 8,
+ "carried_sentences": 280,
+ "dropped_no_rewrite": 181,
+ "rejected:fact words lost": 344,
+ "rejected:negation changed": 841,
+ "rejected:numbers changed": 360,
+ "sentences": 99,
+ "statements": 297,
+ "visits": 20,
+ "rewriter": "unsloth/Llama-3.3-70B-Instruct-bnb-4bit"
+}
