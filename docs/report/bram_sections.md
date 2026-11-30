@@ -209,10 +209,44 @@ data-free probe splits the development set at its median word overlap with the t
 compares detection in the high- and low-overlap halves. A checker that relies on word overlap
 detects errors mainly when overlap is low.
 
-**Results [pending].** The probe data exists; the trained checkers (with and without neutral
-edits), MiniCheck, prompted Qwen3-8B, AlignScore and word overlap have not yet been scored on it.
-Our prediction, stated before scoring: the checker trained without neutral edits shows a larger
+**Prediction, stated before scoring.** The checker trained without neutral edits shows a larger
 neutral excess than the one trained with them.
+
+**Results** (`results/probe/probe_report.json`; 99 sentences from 18 of the 20 development visits,
+95% intervals over visits). Rates are percentages of the 99 sentences, at each system's development
+threshold (at most 5% of development controls flagged).
+
+| System | Original flagged | Swap flagged | Swap higher | Neutral flagged | Neutral excess | Neutral higher |
+|---|---|---|---|---|---|---|
+| cf_full (ours) | [pending] | | | | | |
+| cf_full, no neutral edits | [pending] | | | | | |
+| Qwen3-8B, prompt v1 | [pending] | | | | | |
+| MiniCheck-7B | [pending] | | | | | |
+| AlignScore-large | 1.0 (0.0 to 3.7) | 17.2 (10.0 to 25.9) | 87.9 (78.2 to 93.9) | 2.0 (0.0 to 5.5) | 1.0 (0.0 to 3.6) | 50.0 (40.1 to 63.0) |
+| Word overlap | 0.0 (0.0 to 0.0) | 44.4 (36.6 to 52.7) | 99.0 (97.1 to 100.0) | 0.0 (0.0 to 0.0) | 0.0 (0.0 to 0.0) | 59.6 (50.5 to 68.4) |
+
+*Swap higher* and *neutral higher* are the share of sentences whose score rises under the change
+(ties count half), so 50% means the change does not move the score. They need no threshold.
+
+Development set split at median word overlap (errors detected; controls flagged):
+
+| System | Errors, high overlap (54) | Errors, low overlap (65) | Controls, high overlap (129) | Controls, low overlap (106) |
+|---|---|---|---|---|
+| cf_full (ours) | [pending] | | | |
+| cf_full, no neutral edits | [pending] | | | |
+| Qwen3-8B, prompt v1 | [pending] | | | |
+| MiniCheck-7B | [pending] | | | |
+| AlignScore-large | 6 | 11 | 6 | 5 |
+| Word overlap | 0 | 10 | 0 | 11 |
+
+**Reading so far (the two non-trained baselines).** Both read the transcript: removing the
+evidence raises word overlap's score for 99.0% of sentences and AlignScore's for 87.9%. Neither
+turns that into flags. At its development threshold, word overlap flags 44.4% of swapped
+sentences and AlignScore 17.2%, likely because another visit's transcript still shares much of a clinical
+sentence's vocabulary. Paraphrasing the carrying turn does not cause false flags for either
+(neutral excess 0.0 and 1.0 points). Word overlap detects no development error that reuses the
+transcript's words (0 of 54 high-overlap errors), which is the overlap shortcut by construction.
+[pending: the trained checkers against the prediction above; MiniCheck and Qwen.]
 
 ---
 
