@@ -1,0 +1,110 @@
+{
+ "probe_neutral_paired": {
+  "measure": "neutral_higher",
+  "a": 0.7676767676767676,
+  "b": 0.6212121212121212,
+  "diff": 0.1464646464646464,
+  "a_ci": [
+   0.6886700563587357,
+   0.8432835820895522
+  ],
+  "b_ci": [
+   0.5,
+   0.7294117647058823
+  ],
+  "diff_ci": [
+   0.058816905140434625,
+   0.25
+  ],
+  "p_value": 0.0007999200079992001,
+  "n_boot": 10000,
+  "n_boot_used": 10000,
+  "n_visits": 18,
+  "seed": 20261109
+ },
+ "e1_openers": {
+  "targets": 61,
+  "opener_targets": 5,
+  "openers": 59,
+  "reviewed": 207,
+  "expected_hits": {
+   "ours": {
+    "opener_targets": 0.8571428571428571,
+    "other_targets": 16.857142857142858,
+    "openers_in_top10": 4.857142857142857
+   },
+   "minicheck": {
+    "opener_targets": 5.0,
+    "other_targets": 24.0,
+    "openers_in_top10": 33.0
+   },
+   "claude": {
+    "opener_targets": 2.0,
+    "other_targets": 26.0,
+    "openers_in_top10": 19.0
+   },
+   "noneutral": {
+    "opener_targets": 1.0,
+    "other_targets": 21.272727272727273,
+    "openers_in_top10": 3.0
+   },
+   "anli": {
+    "opener_targets": 4.0,
+    "other_targets": 21.0,
+    "openers_in_top10": 39.75
+   }
+  },
+  "gap_vs_minicheck_targets": {
+   "opener_targets": -4.142857142857143,
+   "other_targets": -7.142857142857142
+  },
+  "gap_vs_minicheck_points": {
+   "opener_targets": -6.791569086651054,
+   "other_targets": -11.709601873536299
+  },
+  "ours_minus_minicheck_all_targets": {
+   "a": 0.2903981264637002,
+   "b": 0.47540983606557374,
+   "diff": -0.18501170960187352,
+   "a_ci": [
+    0.14893617021276595,
+    0.41525749674054757
+   ],
+   "b_ci": [
+    0.3437383395522389,
+    0.5833333333333334
+   ],
+   "diff_ci": [
+    -0.3076923076923077,
+    -0.06827492360580598
+   ],
+   "p_value": 0.0035996400359964,
+   "n_boot": 10000,
+   "n_boot_used": 10000,
+   "n_visits": 54,
+   "seed": 20261109
+  },
+  "ours_minus_minicheck_without_opener_targets": {
+   "a": 0.3010204081632653,
+   "b": 0.42857142857142855,
+   "diff": -0.12755102040816324,
+   "a_ci": [
+    0.1525369530942058,
+    0.4444475867269984
+   ],
+   "b_ci": [
+    0.2830188679245283,
+    0.546875
+   ],
+   "diff_ci": [
+    -0.25806451612903225,
+    0.0
+   ],
+   "p_value": 0.058394160583941604,
+   "n_boot": 10000,
+   "n_boot_used": 10000,
+   "n_visits": 54,
+   "seed": 20261109
+  }
+ }
+}
