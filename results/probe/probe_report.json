@@ -63,5 +63,330 @@
     "flagged": 11
    }
   }
+ },
+ "claude": {
+  "threshold": 42.0,
+  "sentences": 99,
+  "visits": 18,
+  "original_flagged": {
+   "value": 0.020202020202020204,
+   "ci": [
+    0.0,
+    0.045871559633027525
+   ]
+  },
+  "swap_flagged": {
+   "value": 0.98989898989899,
+   "ci": [
+    0.9714285714285714,
+    1.0
+   ]
+  },
+  "swap_higher": {
+   "value": 0.98989898989899,
+   "ci": [
+    0.9714285714285714,
+    1.0
+   ]
+  },
+  "neutral_flagged": {
+   "value": 0.04040404040404041,
+   "ci": [
+    0.011111111111111112,
+    0.06930693069306931
+   ]
+  },
+  "neutral_excess": {
+   "value": 0.020202020202020204,
+   "ci": [
+    0.0,
+    0.04672897196261682
+   ]
+  },
+  "neutral_higher": {
+   "value": 0.6161616161616161,
+   "ci": [
+    0.5425531914893617,
+    0.6940320456540825
+   ]
+  },
+  "overlap": {
+   "errors_high_overlap": {
+    "n": 54,
+    "detected": 25
+   },
+   "errors_low_overlap": {
+    "n": 65,
+    "detected": 50
+   },
+   "controls_high_overlap": {
+    "n": 129,
+    "flagged": 3
+   },
+   "controls_low_overlap": {
+    "n": 106,
+    "flagged": 8
+   }
+  }
+ },
+ "cf_full": {
+  "threshold": 0.43782350420951843,
+  "sentences": 99,
+  "visits": 18,
+  "original_flagged": {
+   "value": 0.010101010101010102,
+   "ci": [
+    0.0,
+    0.034482758620689655
+   ]
+  },
+  "swap_flagged": {
+   "value": 0.7777777777777778,
+   "ci": [
+    0.6363423959218354,
+    0.8983112257430607
+   ]
+  },
+  "swap_higher": {
+   "value": 0.9797979797979798,
+   "ci": [
+    0.9532710280373832,
+    1.0
+   ]
+  },
+  "neutral_flagged": {
+   "value": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ]
+  },
+  "neutral_excess": {
+   "value": -0.010101010101010102,
+   "ci": [
+    -0.034482758620689655,
+    0.0
+   ]
+  },
+  "neutral_higher": {
+   "value": 0.6212121212121212,
+   "ci": [
+    0.5,
+    0.7294117647058823
+   ]
+  },
+  "overlap": {
+   "errors_high_overlap": {
+    "n": 54,
+    "detected": 34
+   },
+   "errors_low_overlap": {
+    "n": 65,
+    "detected": 42
+   },
+   "controls_high_overlap": {
+    "n": 129,
+    "flagged": 3
+   },
+   "controls_low_overlap": {
+    "n": 106,
+    "flagged": 6
+   }
+  }
+ },
+ "cf_full_noneutral": {
+  "threshold": 0.3208213150501251,
+  "sentences": 99,
+  "visits": 18,
+  "original_flagged": {
+   "value": 0.010101010101010102,
+   "ci": [
+    0.0,
+    0.029854477611940242
+   ]
+  },
+  "swap_flagged": {
+   "value": 0.8585858585858586,
+   "ci": [
+    0.7207134553908747,
+    0.9560439560439561
+   ]
+  },
+  "swap_higher": {
+   "value": 0.9797979797979798,
+   "ci": [
+    0.9583333333333334,
+    1.0
+   ]
+  },
+  "neutral_flagged": {
+   "value": 0.010101010101010102,
+   "ci": [
+    0.0,
+    0.029854477611940242
+   ]
+  },
+  "neutral_excess": {
+   "value": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ]
+  },
+  "neutral_higher": {
+   "value": 0.7676767676767676,
+   "ci": [
+    0.6886700563587357,
+    0.8432835820895522
+   ]
+  },
+  "overlap": {
+   "errors_high_overlap": {
+    "n": 54,
+    "detected": 40
+   },
+   "errors_low_overlap": {
+    "n": 65,
+    "detected": 48
+   },
+   "controls_high_overlap": {
+    "n": 129,
+    "flagged": 4
+   },
+   "controls_low_overlap": {
+    "n": 106,
+    "flagged": 7
+   }
+  }
+ },
+ "anli_matched": {
+  "threshold": 0.8354835510253906,
+  "sentences": 99,
+  "visits": 18,
+  "original_flagged": {
+   "value": 0.050505050505050504,
+   "ci": [
+    0.0,
+    0.09523809523809523
+   ]
+  },
+  "swap_flagged": {
+   "value": 0.9595959595959596,
+   "ci": [
+    0.9130329252849304,
+    1.0
+   ]
+  },
+  "swap_higher": {
+   "value": 0.98989898989899,
+   "ci": [
+    0.9714285714285714,
+    1.0
+   ]
+  },
+  "neutral_flagged": {
+   "value": 0.030303030303030304,
+   "ci": [
+    0.0,
+    0.06329616234679519
+   ]
+  },
+  "neutral_excess": {
+   "value": -0.020202020202020204,
+   "ci": [
+    -0.06338307623518888,
+    0.024691358024691357
+   ]
+  },
+  "neutral_higher": {
+   "value": 0.42424242424242425,
+   "ci": [
+    0.2978723404255319,
+    0.5602409638554217
+   ]
+  },
+  "overlap": {
+   "errors_high_overlap": {
+    "n": 54,
+    "detected": 22
+   },
+   "errors_low_overlap": {
+    "n": 65,
+    "detected": 40
+   },
+   "controls_high_overlap": {
+    "n": 129,
+    "flagged": 2
+   },
+   "controls_low_overlap": {
+    "n": 106,
+    "flagged": 9
+   }
+  }
+ },
+ "alignscore": {
+  "threshold": 0.9319702461361885,
+  "sentences": 99,
+  "visits": 18,
+  "original_flagged": {
+   "value": 0.010101010101010102,
+   "ci": [
+    0.0,
+    0.036585365853658534
+   ]
+  },
+  "swap_flagged": {
+   "value": 0.1717171717171717,
+   "ci": [
+    0.1,
+    0.25925925925925924
+   ]
+  },
+  "swap_higher": {
+   "value": 0.8787878787878788,
+   "ci": [
+    0.7816091954022989,
+    0.9393939393939394
+   ]
+  },
+  "neutral_flagged": {
+   "value": 0.020202020202020204,
+   "ci": [
+    0.0,
+    0.054945054945054944
+   ]
+  },
+  "neutral_excess": {
+   "value": 0.010101010101010102,
+   "ci": [
+    0.0,
+    0.03614457831325301
+   ]
+  },
+  "neutral_higher": {
+   "value": 0.5,
+   "ci": [
+    0.40076030045018596,
+    0.6304409584980236
+   ]
+  },
+  "overlap": {
+   "errors_high_overlap": {
+    "n": 54,
+    "detected": 6
+   },
+   "errors_low_overlap": {
+    "n": 65,
+    "detected": 11
+   },
+   "controls_high_overlap": {
+    "n": 129,
+    "flagged": 6
+   },
+   "controls_low_overlap": {
+    "n": 106,
+    "flagged": 5
+   }
+  }
  }
 }
