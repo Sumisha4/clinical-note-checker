@@ -45,11 +45,26 @@ def test_set_paths(name: str) -> tuple[Path, Path]:
     return d / f"{name}_statements.jsonl", d / f"{name}_transcripts.jsonl"
 
 
+def already_scored(out_path: str | Path, visits: list[dict]) -> set[str]:
+    """Ids already in ``out_path``, for a resumed run. Refuses a file that holds ids of other statements:
+    resuming into another run's file (an --out left from the last test set) would append this run to it."""
+    out_path = Path(out_path)
+    if not out_path.exists():
+        return set()
+    done = [r["id"] for r in read_jsonl(out_path)]
+    ours = {s["id"] for v in visits for s in v["statements"]}
+    foreign = [i for i in done if i not in ours]
+    if foreign:
+        raise SystemExit(f"{out_path} holds {len(foreign)} scores for statements not in this set "
+                         f"(e.g. {foreign[0]}): it is another run's file. Check --out.")
+    return set(done)
+
+
 def run(scorer: Scorer, visits: Iterable[dict], out_path: str | Path, batch: int = 16) -> int:
     """Score every statement and append to ``out_path``; statements already there are skipped."""
-    out_path = Path(out_path)
+    out_path, visits = Path(out_path), list(visits)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    done = {r["id"] for r in read_jsonl(out_path)} if out_path.exists() else set()
+    done = already_scored(out_path, visits)
     written = 0
     with open(out_path, "a", encoding="utf-8") as f:
         for v in visits:

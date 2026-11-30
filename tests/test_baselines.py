@@ -79,6 +79,13 @@ def test_run_is_resumable_and_never_passes_labels(tmp_path):
     assert common.run(Const(), visits, out) == 0
     assert sorted(r["id"] for r in common.read_jsonl(out)) == [f"s{i}" for i in range(5)]
 
+    # resuming into another set's file (an --out left from the last run) is refused, and the file is untouched
+    other = tmp_path / "other_set.jsonl"
+    other.write_text(json.dumps({"id": "e2-x", "system": "const", "score": 0.0}) + "\n")
+    with pytest.raises(SystemExit, match="not in this set"):
+        common.run(Const(), visits, other)
+    assert other.read_text().count("\n") == 1
+
 
 def test_local_backend_samples_in_one_call():
     class Many:
