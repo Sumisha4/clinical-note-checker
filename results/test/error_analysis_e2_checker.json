@@ -1,0 +1,427 @@
+{
+ "set": "E2",
+ "budget_pct": 10,
+ "statements": 4922,
+ "systems": {
+  "ours": {
+   "any error": {
+    "n": 822,
+    "recall": 0.34306569343065696
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.130879345603272
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.1926605504587156
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.32
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.3972602739726027
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.35454545454545455
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.35294117647058826
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.3968253968253968
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.3333333333333333
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.3508771929824561
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.30434782608695654
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.37777777777777777
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.367816091954023
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.4155844155844156
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.32075471698113206
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.24528301886792453
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.36363636363636365
+   }
+  },
+  "noneutral": {
+   "any error": {
+    "n": 822,
+    "recall": 0.39076706364451275
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.1123668065870197
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.2040882021567681
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.3603508771929825
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.4885844748858447
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.4215311004784689
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.41569743117730734
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.4603174603174603
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.3888888888888889
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.43859649122807015
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.37681159420289856
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.42631578947368426
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.40653357531760437
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.4155844155844156
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.34657398212512414
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.44091360476663355
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.45454545454545453
+   }
+  },
+  "anli": {
+   "any error": {
+    "n": 822,
+    "recall": 0.33243693174542194
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.09191690883650845
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.1400289715113472
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.27210526315789474
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.4467676039413602
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.509090909090909
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.3743619780771483
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.38095238095238093
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.1929824561403509
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.5087719298245614
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.36079328756674295
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.4666666666666667
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.28735632183908044
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.3492822966507177
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.46772591857000995
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.31976166832174774
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.3409090909090909
+   }
+  },
+  "qwen": {
+   "any error": {
+    "n": 822,
+    "recall": 0.4010092817878706
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.0986896917367265
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.2165590667119719
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.35703703703703704
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.5399966176221884
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.5454545454545454
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.45368898310074784
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.5396825396825397
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.4444444444444444
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.5386614684860299
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.47396672034353193
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.4967078189300411
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.39080459770114945
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.46560846560846564
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.41229909154437455
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.4255765199161426
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.29545454545454547
+   }
+  },
+  "minicheck": {
+   "any error": {
+    "n": 822,
+    "recall": 0.3613138686131387
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.09611451942740286
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.15902140672782875
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.2833333333333333
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.4748858447488584
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.5181818181818182
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.39109697933227344
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.31746031746031744
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.3888888888888889
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.49122807017543857
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.36231884057971014
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.43333333333333335
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.4482758620689655
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.4155844155844156
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.2830188679245283
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.24528301886792453
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.4772727272727273
+   }
+  },
+  "claude": {
+   "any error": {
+    "n": 822,
+    "recall": 0.48175182481751827
+   },
+   "critical marks: 1 of 5": {
+    "n": 489,
+    "recall": 0.0787321063394683
+   },
+   "critical marks: 2 of 5": {
+    "n": 327,
+    "recall": 0.21712538226299694
+   },
+   "critical marks: 3 of 5": {
+    "n": 300,
+    "recall": 0.41583333333333333
+   },
+   "critical marks: 4 of 5": {
+    "n": 219,
+    "recall": 0.615296803652968
+   },
+   "critical marks: 5 of 5": {
+    "n": 110,
+    "recall": 0.7181818181818181
+   },
+   "target (critical, 3+ of 5)": {
+    "n": 629,
+    "recall": 0.5381558028616852
+   },
+   "target by note model: model_1": {
+    "n": 63,
+    "recall": 0.5476190476190477
+   },
+   "target by note model: model_10": {
+    "n": 36,
+    "recall": 0.5486111111111112
+   },
+   "target by note model: model_2": {
+    "n": 57,
+    "recall": 0.5877192982456141
+   },
+   "target by note model: model_3": {
+    "n": 69,
+    "recall": 0.44565217391304346
+   },
+   "target by note model: model_4": {
+    "n": 90,
+    "recall": 0.6194444444444445
+   },
+   "target by note model: model_5": {
+    "n": 87,
+    "recall": 0.4367816091954023
+   },
+   "target by note model: model_6": {
+    "n": 77,
+    "recall": 0.5714285714285714
+   },
+   "target by note model: model_7": {
+    "n": 53,
+    "recall": 0.5566037735849056
+   },
+   "target by note model: model_8": {
+    "n": 53,
+    "recall": 0.49528301886792453
+   },
+   "target by note model: model_9": {
+    "n": 44,
+    "recall": 0.6022727272727273
+   }
+  }
+ }
+}
