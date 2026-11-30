@@ -1,0 +1,58 @@
+{
+ "pilot": {
+  "repo": "clinical-note-checker-team/clinical-note-checker-adapters",
+  "path": "pilot",
+  "url": "https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters/tree/4b3f91879d5ad3caeabd8fe8b9211760bcdb2b4e/pilot",
+  "commit": "4b3f91879d5ad3caeabd8fe8b9211760bcdb2b4e",
+  "adapter_model_sha256": "03544e8195712b1b2bdb34b0d2f4620184e0cfafbb0601344d53d899cb4e393d",
+  "dev_only": false
+ },
+ "cf_aci": {
+  "repo": "clinical-note-checker-team/clinical-note-checker-adapters",
+  "path": "cf_aci",
+  "url": "https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters/tree/f41f13b9879f2a05964b8e20c0c04c03da91a979/cf_aci",
+  "commit": "f41f13b9879f2a05964b8e20c0c04c03da91a979",
+  "adapter_model_sha256": "1afc8990cd50489151b64082899698b94aa39fe612d6152e06d8b1de21124f77",
+  "dev_only": false
+ },
+ "cf_aci_noneutral": {
+  "repo": "clinical-note-checker-team/clinical-note-checker-adapters",
+  "path": "cf_aci_noneutral",
+  "url": "https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters/tree/9135a9243564c1835b41cfa544be08905e838b01/cf_aci_noneutral",
+  "commit": "9135a9243564c1835b41cfa544be08905e838b01",
+  "adapter_model_sha256": "3fed496085348a5afaa8b6e5a807448322b5754e43be39c9118e62bd5beff3bc",
+  "dev_only": false
+ },
+ "cf_full": {
+  "repo": "clinical-note-checker-team/clinical-note-checker-adapters",
+  "path": "cf_full",
+  "url": "https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters/tree/2b6cbdda406e53fd2844d7009405bbfe36753faa/cf_full",
+  "commit": "2b6cbdda406e53fd2844d7009405bbfe36753faa",
+  "adapter_model_sha256": "2b4d875c0ff2ef6a8657e7c416968933de8329281f82db957dff487718df79d3",
+  "dev_only": false
+ },
+ "cf_full_noneutral": {
+  "repo": "clinical-note-checker-team/clinical-note-checker-adapters",
+  "path": "cf_full_noneutral",
+  "url": "https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters/tree/f6456f8a871f0ef5ba13e8367957753db4d231ed/cf_full_noneutral",
+  "commit": "f6456f8a871f0ef5ba13e8367957753db4d231ed",
+  "adapter_model_sha256": "ca7b6b1d2ebd1ed19d512e99e4dc0b398489552e3dafbc896b6a09162efef293",
+  "dev_only": false
+ },
+ "anli": {
+  "repo": "clinical-note-checker-team/clinical-note-checker-adapters",
+  "path": "anli",
+  "url": "https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters/tree/abdcac88bfbf62c7d8dfa440d592bff0544d299e/anli",
+  "commit": "abdcac88bfbf62c7d8dfa440d592bff0544d299e",
+  "adapter_model_sha256": "4bd10e1439cf0eb345942bd736323ccc8b02d74ff40e94f7e05ca4775d86c75e",
+  "dev_only": true
+ },
+ "anli_matched": {
+  "repo": "clinical-note-checker-team/clinical-note-checker-adapters",
+  "path": "anli_matched",
+  "url": "https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters/tree/3c1b5603f5b92c010d84217aaadec691874df541/anli_matched",
+  "commit": "3c1b5603f5b92c010d84217aaadec691874df541",
+  "adapter_model_sha256": "f1ab42ebace234795c2863546d78ca0050f4d8aee8a882a0475ef033162bb712",
+  "dev_only": false
+ }
+}

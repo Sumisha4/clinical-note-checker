@@ -1,0 +1,68 @@
+{
+ "checker_anli": {
+  "controls": 235,
+  "threshold": 0.8175744414329529,
+  "false_flag_rate": 0.04680851063829787,
+  "pr_area": 0.7410325418249794,
+  "by_type": {
+   "attribution": {
+    "n": 22,
+    "detected": 2,
+    "rate": 0.09090909090909091
+   },
+   "negation": {
+    "n": 12,
+    "detected": 6,
+    "rate": 0.5
+   },
+   "not_mentioned": {
+    "n": 60,
+    "detected": 40,
+    "rate": 0.6666666666666666
+   },
+   "wrong_value": {
+    "n": 25,
+    "detected": 20,
+    "rate": 0.8
+   },
+   "all": {
+    "n": 119,
+    "detected": 68,
+    "rate": 0.5714285714285714
+   }
+  }
+ },
+ "minicheck_dev": {
+  "controls": 235,
+  "threshold": 0.8520121319075891,
+  "false_flag_rate": 0.04680851063829787,
+  "pr_area": 0.7268029134717268,
+  "by_type": {
+   "attribution": {
+    "n": 22,
+    "detected": 3,
+    "rate": 0.13636363636363635
+   },
+   "negation": {
+    "n": 12,
+    "detected": 6,
+    "rate": 0.5
+   },
+   "not_mentioned": {
+    "n": 60,
+    "detected": 41,
+    "rate": 0.6833333333333333
+   },
+   "wrong_value": {
+    "n": 25,
+    "detected": 15,
+    "rate": 0.6
+   },
+   "all": {
+    "n": 119,
+    "detected": 65,
+    "rate": 0.5462184873949579
+   }
+  }
+ }
+}
