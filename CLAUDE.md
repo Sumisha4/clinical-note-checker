@@ -139,6 +139,10 @@ higher on E1 (+7.5, -18.3 to 0.0) and E2 (+6.3, 3.8 to 8.8) and level on E3 (-1.
 Experiment 1, ANLI-only half (`results/test/cf_full_vs_anli_matched_e*.json`): `anli_matched` is
 level with `cf_full` on E1 (+11.9 for ANLI, -1.9 to +26.6) and E2 (+2.1, -1.9 to +6.4); `cf_full` is
 15.3 points ahead on E3 (10.3 to 20.5). These are experiments: `cf_full` stays our checker for H1 and H2.
+Post hoc (decided 30 November after all scores were in; `results/test/posthoc.json`, `notecheck/posthoc.py`):
+on the shortcut probe a paraphrase raises `cf_full_noneutral`'s score more often than `cf_full`'s, by
+14.6 points (paired, 5.9 to 25.0). On E1, 5 of the 61 targets are patient-introduction openers; they
+account for 6.8 of the 18.5-point gap to MiniCheck. Without them as targets the gap is -12.8 (-25.8 to 0.0).
 
 Development set, planted errors detected:
 
