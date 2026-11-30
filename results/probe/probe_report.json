@@ -1,0 +1,67 @@
+{
+ "lexical": {
+  "threshold": 0.8571428571428571,
+  "sentences": 99,
+  "visits": 18,
+  "original_flagged": {
+   "value": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ]
+  },
+  "swap_flagged": {
+   "value": 0.4444444444444444,
+   "ci": [
+    0.36641032423853076,
+    0.527027027027027
+   ]
+  },
+  "swap_higher": {
+   "value": 0.98989898989899,
+   "ci": [
+    0.9714285714285714,
+    1.0
+   ]
+  },
+  "neutral_flagged": {
+   "value": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ]
+  },
+  "neutral_excess": {
+   "value": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ]
+  },
+  "neutral_higher": {
+   "value": 0.5959595959595959,
+   "ci": [
+    0.5045871559633027,
+    0.6836734693877551
+   ]
+  },
+  "overlap": {
+   "errors_high_overlap": {
+    "n": 54,
+    "detected": 0
+   },
+   "errors_low_overlap": {
+    "n": 65,
+    "detected": 10
+   },
+   "controls_high_overlap": {
+    "n": 129,
+    "flagged": 0
+   },
+   "controls_low_overlap": {
+    "n": 106,
+    "flagged": 11
+   }
+  }
+ }
+}
