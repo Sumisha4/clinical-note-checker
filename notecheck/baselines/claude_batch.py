@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from . import prompts
+from .common import already_scored
 from .prompted import MAX_EXTRA_TRIES, N_SAMPLES
 
 MAX_BATCH_BYTES = 120_000_000       # the API takes up to 256 MB and 100,000 requests per batch
@@ -70,9 +71,7 @@ def run(backend, prompt: str, visits: list[dict], out_path: str | Path, n_sample
     """Score every statement not yet in ``out_path`` through message batches; returns how many were written."""
     out_path, spath = Path(out_path), state_path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)   # before any batch is sent, so its id can be saved
-    done = set()
-    if out_path.exists():
-        done = {json.loads(line)["id"] for line in out_path.read_text().splitlines() if line.strip()}
+    done = already_scored(out_path, visits)
     state = _load(spath)
     lookup = {s["id"]: (s["id"], s["statement"], v["transcript"]) for v in visits for s in v["statements"]}
     if "ids" not in state:                              # fixed at the first submission: custom ids index it
