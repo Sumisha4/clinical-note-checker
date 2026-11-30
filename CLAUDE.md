@@ -242,6 +242,14 @@ from data size:
 - The earlier run on all 162,865 ANLI examples is a development-set data point only. Test runs use
   the matched checkers. Experiment 2 on the test sets compares `cf_full` with `cf_full_noneutral`.
 
+**Our checker for H1 and H2 is `cf_full`** (score files `results/test/checker_cf_full_e*.jsonl`),
+decided 29 November 2026, before any metric was computed on a trained checker's test scores. It is
+the method the plan proposes (counterfactual data with neutral edits). `cf_full_noneutral` finds more
+development errors (88 against 76 of 119), but the development set's planted errors are template
+edits, not rewritten turns, so it cannot show the edit shortcut that neutral edits are meant to
+remove; it is reported as experiment 2. Every other trained checker is an experiment, not a test of
+H1 or H2.
+
 ### Schedule to the deadline: 3 December 2026
 
 Done: Sumisha 2 and 5 for E1 and E2 (Claude), the Claude notes for E3, Claude's and Qwen's final
