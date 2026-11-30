@@ -388,5 +388,70 @@
     "flagged": 5
    }
   }
+ },
+ "minicheck": {
+  "threshold": 0.8520121319075891,
+  "sentences": 99,
+  "visits": 18,
+  "original_flagged": {
+   "value": 0.030303030303030304,
+   "ci": [
+    0.0,
+    0.05714285714285714
+   ]
+  },
+  "swap_flagged": {
+   "value": 0.9797979797979798,
+   "ci": [
+    0.9583333333333334,
+    1.0
+   ]
+  },
+  "swap_higher": {
+   "value": 0.98989898989899,
+   "ci": [
+    0.9714285714285714,
+    1.0
+   ]
+  },
+  "neutral_flagged": {
+   "value": 0.050505050505050504,
+   "ci": [
+    0.010752688172043012,
+    0.09174311926605505
+   ]
+  },
+  "neutral_excess": {
+   "value": 0.020202020202020204,
+   "ci": [
+    0.0,
+    0.04950495049504951
+   ]
+  },
+  "neutral_higher": {
+   "value": 0.46464646464646464,
+   "ci": [
+    0.3442622950819672,
+    0.6172930283224399
+   ]
+  },
+  "overlap": {
+   "errors_high_overlap": {
+    "n": 54,
+    "detected": 22
+   },
+   "errors_low_overlap": {
+    "n": 65,
+    "detected": 43
+   },
+   "controls_high_overlap": {
+    "n": 129,
+    "flagged": 0
+   },
+   "controls_low_overlap": {
+    "n": 106,
+    "flagged": 11
+   }
+  }
  }
 }
