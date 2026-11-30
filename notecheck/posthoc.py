@@ -15,18 +15,17 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
 
 import numpy as np
 
 from . import stats
 from .baselines.common import read_jsonl
+from .error_analysis_checker import OPENER
 from .evaluate import load_scores, load_statements
 from .metrics import PRIMARY_BUDGET_PCT, budget_k, expected_hits_at
 from .probe_eval import PROBE, _higher, _scores, split_probe
 
-OPENER = re.compile(r"year.?old.*\b(presents?|here|comes)\b", re.I)
 E1_SYSTEMS = {"ours": "checker_cf_full", "minicheck": "minicheck", "claude": "claude",
               "noneutral": "checker_cf_full_noneutral", "anli": "checker_anli_matched"}
 
