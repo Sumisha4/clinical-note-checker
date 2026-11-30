@@ -139,8 +139,7 @@ On E3, with no more than 5% of controls flagged, it detects 23.9% of the planted
 to 28.5; `results/test/qwen_e3_report.json`): attribution 29 of 216, negation 89 of 441, wrong
 value 56 of 190, not mentioned 186 of 660.
 
-The untrained model is already above MiniCheck on E2 but far below it on E1 and E3. So for H1 the
-training has the most to make up on E1. Its scores are coarse: 1,934 of 2,072 E1 scores and 4,346 of
+The untrained model is already above MiniCheck on E2 but far below it on E1 and E3. Its scores are coarse: 1,934 of 2,072 E1 scores and 4,346 of
 4,922 E2 scores are exactly 0. The recall metric resolves tied scores in expectation, so a model
 that outputs few distinct scores gets no ordering for free.
 
@@ -169,7 +168,11 @@ sets were sent to them without answer keys: ids were replaced by random codes an
 ids after the run, which checks that every statement was scored exactly once. Qwen on E1 ran on a
 Kaggle T4, which stopped at its 12-hour limit after 2,019 statements. A second session finished
 the other 53 from the partial file, whose lines it left unchanged. Qwen on E2 and E3, and
-MiniCheck on E3, ran on a Colab L4.
+MiniCheck on E3, ran on a Colab L4. The Qwen E3 run was written by mistake into the E2 run's output
+file (the output path was left unchanged and the run resumed). The first 4,922 lines of that file
+are identical to the committed E2 score file and the remaining 4,497 are exactly the E3 statements,
+so the two were separated without loss and no statement was scored twice. The runner now refuses
+to resume into a file that holds another set's statements.
 
 ## X.5 Experiment 3: shortcut probe
 
@@ -193,7 +196,10 @@ sentence appears in three paired conditions:
 Neutral paraphrases use the generator's own model, prompt and rule checks, so a probe edit looks
 like a training edit. Because the probe is small, it allows up to eight rewrite attempts instead
 of three; the check itself is unchanged. A sentence with no accepted paraphrase is dropped from
-all three conditions, so the conditions stay paired.
+all three conditions, so the conditions stay paired. Only 99 of the 280 sentences received an
+accepted paraphrase, so the probe has 297 statements (`data/probe/probe_counts.json`). Most failed
+rewrites were rejected because a yes or no changed (841 rejected attempts), or because numbers
+changed (360) or fact words were lost (344).
 
 **Measures** (`notecheck/probe_eval.py`). The flagging threshold is set on the development set at
 5% of controls flagged, as elsewhere. We report the share of sentences flagged in each condition,
@@ -203,9 +209,9 @@ data-free probe splits the development set at its median word overlap with the t
 compares detection in the high- and low-overlap halves. A checker that relies on word overlap
 detects errors mainly when overlap is low.
 
-**Results [pending].** Waiting on the neutral paraphrases (Llama-3.3-70B run), then scoring the
-trained checkers (with and without neutral edits), MiniCheck, prompted Qwen3-8B, AlignScore and
-word overlap on the probe. Expected: the checker trained without neutral edits shows a larger
+**Results [pending].** The probe data exists; the trained checkers (with and without neutral
+edits), MiniCheck, prompted Qwen3-8B, AlignScore and word overlap have not yet been scored on it.
+Our prediction, stated before scoring: the checker trained without neutral edits shows a larger
 neutral excess than the one trained with them.
 
 ---
@@ -217,6 +223,9 @@ neutral excess than the one trained with them.
   in an unrelated clause would pass.
 - **The neutral-edit rejection rate is high** (5,272 of 11,772 kept), so neutral edits come mostly
   from turns that are easy to paraphrase. This may bias them towards shorter or simpler turns.
+- **The probe keeps only 99 of 280 sentences**, those whose carrying turn could be paraphrased
+  under the rule checks. The dropped sentences may come from longer or harder turns, so the
+  neutral condition may understate the shortcut on such turns.
 - **Probe sentences come from the development visits**, which were also used to tune checkers. The
   probe measures behaviour, not test performance, but it is not fully independent of tuning.
 - **Qwen ran on two GPU types** (T4 for E1, L4 for E2 and E3). The model, 4-bit loading, precision,
