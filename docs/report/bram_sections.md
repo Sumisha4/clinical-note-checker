@@ -250,7 +250,9 @@ visits the intervals are wide, so differences of a few points are not distinguis
   causes no extra flags for either trained checker (neutral excess -1.0 with neutral edits, 0.0
   without). The threshold-free measure moves in the predicted direction. Without neutral edits the
   checker's score rises after a paraphrase for 76.8% of sentences (68.9 to 84.3); with them, 62.1%
-  (50.0 to 72.9). The intervals overlap, so this is suggestive, not shown. Neutral edits appear to
+  (50.0 to 72.9). The separate intervals overlap, but the two checkers were scored on the same sentences, so the
+  paired difference is the right test. Computed after the results were seen (post hoc,
+  `results/test/posthoc.json`), it is 14.6 points (5.9 to 25.0, bootstrap over the 18 visits). Neutral edits appear to
   reduce how much an edited-looking turn raises the score. At the operating threshold neither checker
   turns that into false flags.
 - *Using the transcript.* Every system's score rises when the evidence is swapped out for most
