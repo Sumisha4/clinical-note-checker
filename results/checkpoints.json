@@ -54,5 +54,13 @@
   "commit": "3c1b5603f5b92c010d84217aaadec691874df541",
   "adapter_model_sha256": "f1ab42ebace234795c2863546d78ca0050f4d8aee8a882a0475ef033162bb712",
   "dev_only": false
+ },
+ "cf_full_anli": {
+  "repo": "clinical-note-checker-team/clinical-note-checker-adapters",
+  "path": "cf_full_anli",
+  "url": "https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters/tree/e06f0aa611e42aee52547001a628a7118f3dfc36/cf_full_anli",
+  "commit": "e06f0aa611e42aee52547001a628a7118f3dfc36",
+  "adapter_model_sha256": "db0e3ded59cce8e68e418eb9a7398b2e30b285a70f4fa629fc195c4d85541928",
+  "dev_only": false
  }
 }
