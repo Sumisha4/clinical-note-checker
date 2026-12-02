@@ -138,7 +138,10 @@ Experiment 2 (`results/test/cf_full_vs_cf_full_noneutral_e*.json`): without neut
 higher on E1 (+7.5, -18.3 to 0.0) and E2 (+6.3, 3.8 to 8.8) and level on E3 (-1.9, -4.9 to +0.7).
 Experiment 1, ANLI-only half (`results/test/cf_full_vs_anli_matched_e*.json`): `anli_matched` is
 level with `cf_full` on E1 (+11.9 for ANLI, -1.9 to +26.6) and E2 (+2.1, -1.9 to +6.4); `cf_full` is
-15.3 points ahead on E3 (10.3 to 20.5). These are experiments: `cf_full` stays our checker for H1 and H2.
+15.3 points ahead on E3 (10.3 to 20.5). Experiment 1, both (`results/test/cf_full_anli_vs_*_e*.json`,
+1 December): `cf_full_anli` is 34.8% on E1, 38.8% on E2 and detects 71.0% on E3; against `cf_full` +5.8
+(-2.0 to +14.6), +3.5 (0.1 to 7.3) and +1.4 (-1.3 to +4.2); against `anli_matched` -6.2 (-19.6 to +7.4),
++1.4 (-3.3 to +6.1) and +16.7 (12.0 to 21.7). These are experiments: `cf_full` stays our checker for H1 and H2.
 Post hoc (decided 30 November after all scores were in; `results/test/posthoc.json`, `notecheck/posthoc.py`):
 on the shortcut probe a paraphrase raises `cf_full_noneutral`'s score more often than `cf_full`'s, by
 14.6 points (paired, 5.9 to 25.0). On E1, 5 of the 61 targets are patient-introduction openers; they
