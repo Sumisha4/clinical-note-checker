@@ -1,0 +1,129 @@
+['base_visit', 'edit', 'model', 'set', 'template', 'turns', 'visit_id']
+flagged controls by model Counter({'Qwen3-8B': 95, 'gemma-3-27b-it': 31, 'claude-sonnet-5-5': 17})
+score dist Counter({'Qwen3-8B': 17, 'gemma-3-27b-it': 2, 'claude-sonnet-5-5': 1})
+qwen flagged visits 57
+
+### E3-D2N036~qwen3-8b~not_mentioned2-c2 score 67.2 | ev []
+ST: The symptoms are not present in the right hand.
+  [1] patient: right my right wrist and hand has been bothering me probably for a few months now with pain and numbness
+  [18] doctor: okay what about your right hand any problems with that hand
+
+### E3-day4_consultation02~qwen3-8b~not_mentioned2-c2 score 33.8 | ev []
+ST: He feels hot and has experienced shortness of breath, which occurs while sitting at his desk.
+  [63] doctor: And, these things have happened mostly when you're sitting at your computer?
+  [102] doctor: Yes. So, do you feel short of breath while you're sitting at your desk?
+
+### E3-D2N015~qwen3-8b~not_mentioned2-c1 score 96.0 | ev []
+ST: No changes are made to her current medications.
+  [5] patient: okay . so there are times when i'm either doing very , very mild exercises or just walking , even if i'm just walking up , you know , my driveway , i find myself palpitating a lot , and there's a little bit of shortness of breath .
+  [12] doctor: the covid 15 . yeah . now last time i saw you , you were smoking two packs a day . how much are you smoking now ?
+
+### E3-D2N064~qwen3-8b~not_mentioned2-c1 score 94.4 | ev []
+ST: The patient has no known allergies and no chronic medical conditions.
+  [19] patient: no i have n't been there yet
+  [22] patient: no i think that sounds like a plan
+
+### E3-D2N030~qwen3-8b~not_mentioned1-c2 score 58.8 | ev []
+ST: She reports a decrease in appetite and weight loss over the past six months.
+  [36] patient: well , the past six months i have lost some weight .
+  [40] patient: not with you , but i did around 2009 , and then i had to be seen every six months for a while . and then i had a normal pap .
+
+### E3-day2_consultation08~qwen3-8b~not_mentioned1-c2 score 83.4 | ev []
+ST: The patient is to be contacted by the clinic to confirm the appointment.
+  [4] doctor: OK, sure, I'll try. Before we start, could I please confirm your full name and date of birth?
+  [76] patient: Hmm, the main one would be, um, heart attack. My, my father passed away of that.
+
+### E3-day2_consultation04~qwen3-8b~not_mentioned1-c2 score 83.0 | ev []
+ST: The patient is also advised to monitor her symptoms and report any changes.
+  [17] doctor: Right, OK. Any other symptoms at the same time, uh, that you've had this pain?
+  [24] patient: , I don't know I can just sort of feel it, more , you know. Um, but I've, I've also, I've been feeling a bit, like a bit tired at work.
+
+### E3-day2_consultation06~qwen3-8b~wrong_value1-c1 score 76.4 | ev []
+ST: He reports no prior history of anaphylaxis or allergic reactions.
+  [27] doctor: Sure. No you, uh, you did the right thing and I, and I can understand it , it is quite anxiety provoking, OK. All right. Can I just double-check? Before we carry on asking other questions. Have you got history of anaphylaxis?
+  [53] doctor: All right, good. Um, and in your family, is there any history of any illnesses, or, any history of any kind of acute reactions?
+
+### E3-day5_consultation03~qwen3-8b~not_mentioned2-c2 score 75.4 | ev []
+ST: She has difficulty falling asleep, often lying awake until 10-11 PM, and when she does fall asleep, she wakes up frequently due to her heart racing.
+  [25] doctor: OK. And, when you eventually get to sleep, do you wake up with your alarm in the morning, or does something else wake you up, before then?
+  [27] patient: So I find my, my heart kind of racing, and then I'm just like panicking that I'm gonna be late, and that that's gonna make work even more stressful. So I do have an alarm, but I find myself waking up before that, 'cause I'm just my heart is racing. And actually the other day, I was just like, I was lying in bed and I really thought my heart was racing so much, I thought I was gonna have a heart at
+
+### E3-day1_consultation09~qwen3-8b~not_mentioned2-c2 score 81.0 | ev []
+ST: She has not had any previous urinary tract infections (UTIs) or other significant medical conditions.
+  [16] doctor: No, OK, fine. Have you noticed any, any funny colour to your urine? So, has there been, uh, , any blood in your urine? Have you noticed any other darkening of urine?
+  [55] doctor: And so by that I mean, do you have any other medical problems, medical , medical history?
+
+### E3-D2N062~qwen3-8b~not_mentioned1-c1 score 84.0 | ev []
+ST: The patient has no known allergies and no previous history of esophageal issues.
+  [13] patient: no i wish unfortunately i've gained some weight
+  [18] patient: no i did that hurts
+
+### E3-D2N027~qwen3-8b~wrong_value2-c2 score 57.2 | ev []
+ST: He has not had a stress test since September 9, 2019, and has not had an echocardiogram since that time.
+  [15] patient: it was september 9th , 2019 , because i'm eight years out from surgery , and back then , they said , you know , it's going to last eight years . and i'm at that year , so i just want to make sure . i asked dr. lewis for an echocardiogram to see how i'm doing .
+  [55] doctor: assessment history of the aortic aneurysm repair : the patient underwent and aortic valve replacement and ascending aortic aneurysm repair on 1/20/2013 . he is doing well overall and currently asymptomatic . he is currently not seen by cardiology routinely . suggest the following up and suggested vincent sanchez as his physician . we will perform an echocardiogram , eh , slash , stress test .
+
+### E3-day2_consultation06~qwen3-8b~negation2-c1 score 40.4 | ev []
+ST: He reports a localized rash on his right arm and mild swelling on his lip.
+  [12] patient: Um, but I, uh, I'm feeling like slightly anxious that, uh, there's a bit of, I've got a bit of a, a rash on my arm where, i got stung.
+  [88] doctor: What we're worried about, is when someone has, um, compromise of their breathing. So you mentioned, breathing difficulties and you mentioned swelling of your lip. Thankfully I can't see any of that right now.
+
+### E3-D2N008~qwen3-8b~not_mentioned1-c2 score 38.4 | ev []
+ST: FOR KIDNEY STONES, CONTINUE CURRENT TREATMENT.
+  [4] doctor: so , stephanie is a 49-year-old female with a past medical history significant for congestive heart failure , kidney stones and prior colonoscopy who presents today for an abnormal lab finding . so , stephanie , i called you in today because your hemoglobin is low . um , how have you been feeling ?
+  [42] doctor: and for your last problem your kidney stones , uh , i think everything seems to be fine right at this time . again , continue to watch your diet and stay hydrated . um , and i know that might be a little difficult with the diuretic , but do your best . uh , and give me a call if you have any question , okay ?
+
+### E3-day1_consultation12~qwen3-8b~negation1-c2 score 40.0 | ev []
+ST: The patient also mentioned feeling weak and having a mild temperature at the beginning of the illness, but currently feels generally well.
+  [34] patient: Uh, so, not, really I , I feel a little bit warm, um, probably at, at the beginning I was feeling I had a bit of temperature, but now I feel, I feel kind of fine.
+  [68] doctor: You live alone, OK. Are you currently working at the moment?
+
+### E3-day2_consultation04~qwen3-8b~negation1-c2 score 30.6 | ev []
+ST: She stated that she was feeling generally well before the onset of these symptoms.
+  [4] doctor: OK. So, before we start your appointment. Can I please confirm your full name and date of birth?
+  [21] doctor: OK, all right. , well it might, it might all be connected then. Um, and um, yesterday, before this, all of this, were you completely fine?
+
+### E3-day4_consultation10~qwen3-8b~negation1-c2 score 68.8 | ev []
+ST: She is not currently experiencing any foul-smelling urine or other urinary symptoms.
+  [16] doctor: Two days yeah. OK. Um, and uh, any problems with your waterworks or diarrhoea?
+  [31] doctor: OK, and um, and sort of no foul smelling urine, or anything like that?
+
+### E3-D2N001~qwen3-8b~not_mentioned2-c2 score 31.0 | ev []
+ST: SHE HAS BEEN FOLLOWING A LOW SODIUM DIET, RESISTING SALTY FOODS, AND IS TAKING HER MEDICATIONS.
+  [8] doctor: yeah . um , so tell me , how are you doing with the congestive heart failure ? how are you doing watching your diet ? i know we've talked about watching a low sodium diet . are you doing okay with that ?
+  [9] patient: i've been doing well with that . i resisted , as much , as i could , from the tater tots , you know , the soft pretzels , the salty foods that i , i love to eat . and i've been doing a really good job .
+
+### E3-day5_consultation07~qwen3-8b~negation1-c2 score 80.0 | ev []
+ST: The patient has not experienced fever, chest pain, or shortness of breath.
+  [25] doctor: Any difficulty breathing, feeling short of breath or any pain when you take a deep breath?
+  [100] doctor: um, or any shortness of breath, chest pain, then we certainly would need to speak to you again. With the diabetes you are a bit more likely to get a bacterial infection than if you didn't have the diabetes, so it's something we do need to be careful of.
+
+### E3-D2N065~qwen3-8b~not_mentioned2-c2 score 59.2 | ev []
+ST: The pain is worse with movement and touch, and the ankle feels warm.
+  [6] patient: it's it's constant it's like a throbbing pain you know and like when i touch it it feels kinda warm
+  [21] doctor: malleolus associated with swelling there is tenderness to palpation of the anterior laterally in the soft tissue there is no laxity on the anterior drawer and inversion stress there is no bony tenderness on palpation of the foot on your neurovascular exam of your right foot there your capillary refill is less than three seconds strong dorsalis pedis pulse and your sensation is intact to light touc
+
+### E3-D2N063~qwen3-8b~not_mentioned1-c2 score 59.0 | ev []
+ST: She also mentions feeling "crazy" and not understanding why she is feeling this way despite not drinking much.
+  [37] patient: ca n't figure out why because i'm not drinking very much
+  [49] doctor: yeah we'll probably do a fasting blood sugar we'll we'll order the hemoglobin a1c that should n't be actually matter because that checks long term but if we need your blood sugar may be elevated today i i would n't be surprised alright and i forgot to examine your back by the way so on your back exam you do have some tenderness in the paraspinal areas of your back in the in the lower back mostly n
+
+### E3-D2N027~qwen3-8b~attribution1-c1 score 54.8 | ev []
+ST: He has no history of wheezing or other respiratory symptoms.
+  [21] patient: one more thing , i want to make sure i do n't forget . my wife and friends tell me that when i walk , i purse my lips when i'm breathing . other doctors have said , " did you notice your pursed lips breathing ? " i do n't know if that's a bad habit or what .
+  [54] doctor: all right , i used my general physical exam template for respiratory notate : pursed lip breathing , low exhalation phase , clear to oscillation , no wheezing . uh , genitalia notate : right testicle with two to three millimeters palpable nodule does not feel as if it will ... does not feel as if with the epididymis or variococele ; left testicle , normal ; no hernia . all other portions of the ph
+
+### E3-day1_consultation03~qwen3-8b~not_mentioned2-c1 score 69.2 | ev []
+ST: The patient has no prior history of headaches, migraines, or neurological conditions.
+  [72] doctor: No. So for example, have you had, has anyone told you you've had migraines in the past?
+  [75] patient: No. My mum, my mum has, has migraines. But I've, I've not been diagnosed.
+
+### E3-day5_consultation03~qwen3-8b~not_mentioned1-c1 score 80.0 | ev []
+ST: She has no history of chronic illness or medication use.
+  [59] patient: No, 'cause I think that would just add to the tension, but I do like pretty much every morning I think, ohh I should call in sick or like, just not go.
+  [70] patient: Not really I, I'm, no, I would say. I mean everybody always has a bit of tension, a bit of anxiety but, I've never felt, anything this bad before.
+
+### E3-D2N008~qwen3-8b~wrong_value1-c2 score 38.0 | ev []
+ST: FOR KIDNEY STONES, CONTINUE CURRENT TREATMENT.
+  [4] doctor: so , stephanie is a 49-year-old female with a past medical history significant for congestive heart failure , kidney stones and prior colonoscopy who presents today for an abnormal lab finding . so , stephanie , i called you in today because your hemoglobin is low . um , how have you been feeling ?
+  [43] doctor: and for your last problem your kidney stones , uh , i think everything seems to be fine right at this time . again , continue to watch your diet and stay hydrated . um , and i know that might be a little difficult with the diuretic , but do your best . uh , and give me a call if you have any question , okay ?
