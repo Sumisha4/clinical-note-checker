@@ -34,6 +34,7 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepgfplotslibrary{groupplots}
+\usetikzlibrary{positioning,arrows.meta}
 
 \newcommand{\ci}[2]{\,(#1, #2)}
 
@@ -101,7 +102,30 @@ Development & 20 & 354 & 119 & 119 & Known by construction \\
 \label{sec:method}
 %=====================================================================
 
-\paragraph{Counterfactual edits.} For a sentence in the reference note of a training visit, we ask Llama-3.3-70B, which is used only by our generator, to rewrite the one transcript turn that supports the sentence, so that the sentence becomes negated, assigned to another person, wrong in a number, or not mentioned at all. The note is never changed, so it keeps its natural wording, and the label of the edited sentence follows from the edit. We only use a sentence if at least two of its content words appear in exactly one turn; this is meant to ensure that editing that turn really changes what the transcript supports.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=4pt]}, node distance=0.4cm,
+  box/.style={draw, rounded corners=2pt, align=center, text width=2.15cm, minimum height=1.05cm, inner sep=2pt}]
+\node[box] (vis) {\textbf{Training visits}\\ACI-Bench pool,\\MTS-Dialog, MedSynth};
+\node[box, right=of vis] (gen) {\textbf{Generator}\\Llama-3.3-70B rewrites the supporting turn};
+\node[box, right=of gen] (chk) {\textbf{Rule checks}\\numbers, negations and people};
+\node[box, right=of chk] (data) {\textbf{Training data}\\error edits, neutral edits, controls};
+\node[box, right=of data, fill=green!8] (model) {\textbf{Checker}\\Qwen3-8B + QLoRA,\\score $= P(\text{No})$};
+\node[box, below=0.7cm of vis, dashed] (dev) {\textbf{Development set}\\all tuning};
+\node[box, below=0.7cm of gen] (test) {\textbf{Frozen test sets}\\E1, E2, E3 (blinded)};
+\node[box, below=0.7cm of chk] (sys) {\textbf{Every system}\\ours and five others: one score per sentence};
+\node[box, below=0.7cm of data] (eval) {\textbf{Evaluator}\\checksums; every sentence scored once};
+\node[box, below=0.7cm of model] (res) {\textbf{Measures}\\recall at 10\%; errors found at 5\% false flags};
+\draw[->] (vis) -- (gen); \draw[->] (gen) -- (chk); \draw[->] (chk) -- (data); \draw[->] (data) -- (model);
+\draw[->] (test) -- (sys); \draw[->] (sys) -- (eval); \draw[->] (eval) -- (res);
+\draw[->] (model.south) -- ++(0,-0.3) -| (sys.north);
+\draw[->, dashed] (dev.south) -- ++(0,-0.25) -| (sys.south);
+\end{tikzpicture}
+\caption{System design. Top: building the training data and the checker. Bottom: the frozen evaluation that every system goes through. Each system is tuned on the development set only and run once on each test set.}
+\label{fig:system}
+\end{figure}
+
+\paragraph{Counterfactual edits.} Figure~\ref{fig:system} shows the pipeline. For a sentence in the reference note of a training visit, we ask Llama-3.3-70B, which is used only by our generator, to rewrite the one transcript turn that supports the sentence, so that the sentence becomes negated, assigned to another person, wrong in a number, or not mentioned at all. The note is never changed, so it keeps its natural wording, and the label of the edited sentence follows from the edit. We only use a sentence if at least two of its content words appear in exactly one turn; this is meant to ensure that editing that turn really changes what the transcript supports.
 
 \paragraph{Neutral edits and controls.} If every edit created an error, a checker could learn that a turn which ``sounds rewritten'' means an error, without reading the sentence~\cite{gururangan2018artifacts}. We therefore also make \emph{neutral} edits, which paraphrase the turn but keep every fact, so the sentence stays supported. Each edit also adds control sentences from the same note that share no content words with the edited turn.
 
@@ -113,9 +137,9 @@ Development & 20 & 354 & 119 & 119 & Known by construction \\
 \begin{equation}
   \text{score}(s, T) = \frac{\exp z_{\text{No}}}{\exp z_{\text{Yes}} + \exp z_{\text{No}}},
 \end{equation}
-where $z_{\text{Yes}}$ and $z_{\text{No}}$ are the model's raw scores (logits) for the two answers, computed in a single pass. We use this probability rather than asking for a rating because ranking needs finely graded scores: when the untrained model is asked for a rating out of 100, it gives exactly zero to 290 of the 354 development sentences. We train adapters of rank 16 (alpha 32, dropout 0.05) on all attention and feed-forward layers of the 4-bit model for one epoch (2,597 steps), with a learning rate of $10^{-4}$ and an effective batch size of 16. All variants use the same settings and differ in their training data; the combined set of Experiment~1 is about twice as large, so that variant trains for twice as many steps (5,188). Each run used one 40\,GB A100 GPU.
+where $z_{\text{Yes}}$ and $z_{\text{No}}$ are the model's raw scores (logits) for the two answers, computed in a single pass. Our plan also had the checker name the error type and cite evidence turns, with a higher loss weight on dangerous errors; the final checker gives only this probability, which is all our measures use, so the planned check of cited evidence was not run. We use this probability rather than asking for a rating because ranking needs finely graded scores: when the untrained model is asked for a rating out of 100, it gives exactly zero to 290 of the 354 development sentences. We train adapters of rank 16 (alpha 32, dropout 0.05) on all attention and feed-forward layers of the 4-bit model for one epoch (2,597 steps), with a learning rate of $10^{-4}$ and an effective batch size of 16. All variants use the same settings and differ in their training data; the combined set of Experiment~1 is about twice as large, so that variant trains for twice as many steps (5,188). Each run used one 40\,GB A100 GPU.
 
-\paragraph{System design.} The training script records the data checksums, settings and code version of each run. Every compared system reads the same sentence--transcript pairs and writes one score per sentence, and the evaluator checks that every sentence was scored exactly once. Open models run on external GPUs received blinded test files, with identifiers replaced by random codes and no answer keys; the first baseline runs (MiniCheck on E1 and E2) came before this step and used the repository files.
+\paragraph{System design.} The training script records the data checksums, settings and code version of each run. Open models run on external GPUs received blinded test files, with identifiers replaced by random codes and no answer keys; the first baseline runs (MiniCheck on E1 and E2) came before this step and used the repository files.
 
 %=====================================================================
 \section{Experimental setup}
@@ -269,7 +293,7 @@ Ours (\texttt{cf\_full}) & 77.8\ci{63.6}{89.8} & 62.1\ci{50.0}{72.9} \\
 \end{adjustbox}
 \end{table}
 
-\paragraph{Experiment 3: do neutral edits remove a shortcut?} Every system raises its score for more than four in five sentences when the transcript is swapped, so all of them respond to the evidence. At the working threshold, Claude, MiniCheck and all three trained checkers flag most swapped sentences, while AlignScore and word overlap flag fewer than half (Table~\ref{tab:probe}). No system turns a paraphrase into extra false alarms at its working threshold. Below the threshold, however, the picture differs on a measure we defined before scoring. The checker trained without neutral edits raises its score after a harmless paraphrase for about three quarters of the sentences, against about three in five for the checker trained with them, which is close to Claude's rate. A post hoc paired comparison puts this difference at 14.6 points (5.9 to 25.0). This suggests that neutral edits make the checker rely less on traces of editing, at the cost in recall shown in Experiment~2; the two training sets also differ in size.
+\paragraph{Experiment 3: do neutral edits remove a shortcut?} Every system raises its score for most sentences when the transcript is swapped, so all of them respond to the evidence, and Claude, MiniCheck and the trained checkers flag most swapped sentences at their working threshold (Table~\ref{tab:probe}). No system turns a paraphrase into extra false alarms at that threshold. Below it, on a measure defined before scoring, the checker trained without neutral edits raises its score after a harmless paraphrase more often than the checker trained with them, whose rate is close to Claude's; a post hoc paired comparison puts the difference at 14.6 points (5.9 to 25.0). This suggests that neutral edits make the checker rely less on traces of editing, at the cost in recall seen in Experiment~2, although the two training sets also differ in size.
 
 %=====================================================================
 \section{Failure analysis}
@@ -305,7 +329,7 @@ Ours (\texttt{cf\_full}) & 32.1 & 31.1 & 17.7 & 24.6 & 37.4 & 41.9 & 51.2 \\
 
 \paragraph{Missed hallucinations.} On E1, MiniCheck finds about two thirds of the hallucinations, that is, statements with no basis in the conversation, while all systems do poorly on misunderstandings and inferences (Table~\ref{tab:failure}, left). Counterfactual training was meant to fix the second kind of error. Our checker does match the other systems on misunderstandings, but it finds fewer than a third of the hallucinations. Among high-severity hallucinations, which are targets, the gap is smaller: ours finds 8 of 20, MiniCheck 12 and Claude 14. The same recipe trained only on ANLI finds hallucinations about as well as MiniCheck. Because the model and training procedure are the same, this points to the counterfactual data.
 
-\paragraph{Unsupported sentences labelled as supported.} Our generator labels every unedited note sentence as supported. This rule is wrong for many introductory sentences such as ``Roger Nelson is a 62-year-old male who presents for\ldots''. Of the 533 introductory sentences of this form that \texttt{cf\_full} labels as supported, 420 give an age that, by word matching, never appears in the transcript. E1 contains five targets of this form. MiniCheck ranks all five in its top 10\%, while our checker ranks fewer than one on average. In a post hoc breakdown, these five targets account for 6.8 of the 18.5-point gap to MiniCheck; without them, the gap is still $-12.8$ points ($-25.8$ to $0.0$). The labelling flaw is real, but it explains only part of the difference.
+\paragraph{Unsupported sentences labelled as supported.} Our generator labels every unedited note sentence as supported, which is wrong for many introductory sentences such as ``Roger Nelson is a 62-year-old male who presents for\ldots''. Most of the introductory sentences that \texttt{cf\_full} labels as supported (420 of 533) give an age that, by word matching, never appears in the transcript. MiniCheck ranks all five E1 targets of this form in its top 10\%, our checker fewer than one on average. In a post hoc breakdown they account for about a third of the gap to MiniCheck (6.8 of 18.5 points), so the flaw explains only part of the difference.
 
 \paragraph{Short fragments.} Notes in E2 often use short fragments (``NKDA.'', ``Smoker.''), and more than a third of its targets have three words or fewer. On these fragments our checker does worse than every other system in Table~\ref{tab:failure}, while on sentences of eleven words or more it slightly exceeds Claude. The ANLI-only checker shows the opposite pattern: it does better on fragments than on long sentences.
 
@@ -313,9 +337,9 @@ Ours (\texttt{cf\_full}) & 32.1 & 31.1 & 17.7 & 24.6 & 37.4 & 41.9 & 51.2 \\
 
 \begin{table}[t]
 \centering
-\caption{Post hoc breakdown by the edge cases of our plan: share (\%) of targets in each group found in the top 10\%; $n$ is the number of targets. Groups are found by word matching. Source: \texttt{results/test/edge\_cases.json}.}
+\caption{Post hoc: share (\%) of targets found in the top 10\% by planned edge case; $n$ = targets; groups by word matching. Source: \texttt{results/test/edge\_cases.json}.}
 \label{tab:edge}
-\small
+\footnotesize
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrcccrccc}
 \toprule
@@ -323,7 +347,6 @@ Ours (\texttt{cf\_full}) & 32.1 & 31.1 & 17.7 & 24.6 & 37.4 & 41.9 & 51.2 \\
 \cmidrule(lr){2-5}\cmidrule(lr){6-9}
 Group & $n$ & Ours & Claude & MiniCheck & $n$ & Ours & Claude & MiniCheck \\
 \midrule
-All targets & 61 & 29.0 & 45.9 & 47.5 & 629 & 35.3 & 53.8 & 39.1 \\
 Answer key without inference & 48 & 33.7 & 56.7 & 54.2 & & & & \\
 Inference only & 12 & 16.7 & 8.3 & 25.0 & & & & \\
 No negation word & 48 & 32.7 & 43.8 & 50.0 & 367 & 37.1 & 56.3 & 43.1 \\
@@ -338,7 +361,7 @@ No self-correction phrase & 34 & 23.1 & 35.3 & 44.1 & 185 & 35.7 & 58.0 & 42.7 \
 \end{adjustbox}
 \end{table}
 
-\paragraph{Edge cases.} Our plan listed edge cases to report separately; we broke the targets down after all scores were in (post hoc, Table~\ref{tab:edge}). With inference errors removed from E1's answer key, as the plan specified, the order of the systems does not change. On E1 our checker finds few of the targets that contain a negation word, while on E2 it is level with MiniCheck on them; no E1 target contains two or more negation words. All three systems do better on longer transcripts in E1 but not in E2, and a self-correction phrase in the transcript shows no consistent effect. Three planned cases could not be analysed: every test transcript has exactly two speakers, we have no drug lexicon with which to find brand names, and all of E2 is written in British style, so that case is the contrast between E1 and E2 itself.
+\paragraph{Edge cases (post hoc).} Table~\ref{tab:edge} breaks the targets down by the edge cases our plan listed. Removing inference errors from E1's answer key puts Claude slightly ahead of MiniCheck, with our checker still well behind both. Our checker finds few E1 targets that contain a negation word but is level with MiniCheck on them in E2, and neither transcript length nor self-correction phrases show a consistent effect. Every test transcript has two speakers, we had no drug lexicon to find brand names, and all of E2 is British, so those cases could not be analysed separately.
 
 \paragraph{Checks that found no problem.} On E3, Claude detects planted errors in its own notes at about the same rate as in the other models' notes. Most systems, including ours, raise the most false alarms on Qwen3-8B's notes. Some of these flagged controls are statements the transcript never makes (``The patient has no known allergies\ldots''), which E3 labels as supported because they were not edited; we report E3 as frozen. Finally, we found no sign that our checker reacts to family words: correct sentences that mention a relative are not flagged more often than other correct sentences.
 
