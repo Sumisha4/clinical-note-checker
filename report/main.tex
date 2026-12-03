@@ -1,0 +1,393 @@
+% Final report, NeurIPS format: whole PDF, references included, at most 8 pages.
+% Compile on Overleaf with pdfLaTeX + BibTeX. Upload the whole zip; neurips_2025.sty sits next to
+% this file.
+% Every number below comes from a file under results/ (CLAUDE.md rule 4); table captions name
+% their sources. Figure data: report/data/*.dat, written by report/make_data.py.
+\documentclass{article}
+
+\PassOptionsToPackage{numbers,compress}{natbib}
+% Use the official NeurIPS style if it is next to this file. If it is missing, fall back to the
+% same page geometry, font and citation style so the paper still compiles without errors.
+\IfFileExists{neurips_2025.sty}{\usepackage[preprint]{neurips_2025}\def\usingneurips{}}{%
+  \usepackage[letterpaper,textwidth=5.5in,textheight=9in,top=1in,headheight=12pt,headsep=25pt,footskip=30pt]{geometry}
+  \usepackage{times}
+  \usepackage{natbib}
+  \providecommand{\And}{\and}
+  \date{}}
+\ifdefined\usingneurips
+\makeatletter
+\renewcommand{\@noticestring}{Generative AI Engineering course project, December 2026.}
+\makeatother
+\fi
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{adjustbox}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{positioning,arrows.meta}
+
+\newcommand{\ci}[2]{\,(#1, #2)}
+
+\title{Counterfactual Training for Small Clinical Note Checkers}
+
+\author{%
+  Aryan Yadav \And Bram Simonnet \And Sumisha Mohan
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Language models that draft clinical notes from recorded visits sometimes state things the patient never said. Small fact-checkers that a hospital could run locally catch missing content but often miss content that is present and distorted. We ask whether a small model can learn to find such errors from \emph{counterfactual} data: transcripts edited so that one note sentence is no longer supported, with neutral edits that change the wording but not the facts. We fine-tune Qwen3-8B with QLoRA on such data from 3,829 training visits and compare it with Bespoke-MiniCheck-7B and Claude Sonnet~5.5 on two expert-labelled test sets and on errors we planted in notes from current models. All test sets were frozen in advance, and each system ran on each once. Neither hypothesis holds: on expert-labelled notes our checker finds fewer serious errors than MiniCheck and far fewer than Claude. On the planted errors it is level with Claude and clearly beats MiniCheck, finding almost every error that assigns a fact to the wrong person, as we predicted; our prediction for negation errors did not hold. Our failure analysis traces part of the remaining gap.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+Ambient documentation tools record a consultation and use a language model to draft the clinical note. A reversed negation (``denies chest pain'' for a patient who reported it), a relative's illness recorded as the patient's own, or a wrong dose all look like ordinary clinical text. A tool that ranks the sentences of a note by how likely each one is to be unsupported would let a reviewer check the most doubtful sentences first.
+
+Two kinds of existing system could do this, and each has a drawback. Small fact-checkers such as AlignScore and MiniCheck~\cite{tang2024minicheck} run on a single GPU, but they were trained on written documents, not conversations. Large models such as Claude Sonnet~5.5 can be prompted to do the task, but they run on the provider's servers, to which many hospitals cannot send recordings of patients. On our development set, MiniCheck finds about two thirds of the planted errors whose supporting turn was deleted, but only one in seven of those that assign a fact to the wrong person, where every word of the sentence still appears in the transcript. Counterfactual training targets such distorted content: if a model sees the same sentence with a transcript that supports it and with one edited so that it does not, it must learn what the edit changed rather than which words overlap. This leads to our research question: \emph{can a small, locally run model trained on clinical counterfactual examples beat the strongest existing small fact-checker and come close to a frontier model at finding the errors that clinicians find in notes?}
+
+We fixed two hypotheses before running any system. Both are measured by the share of serious errors found when a reviewer reads the 10\% of sentences that a system ranks as most suspect, and both must hold on each of two expert-labelled test sets. \textbf{H1}: our checker beats Bespoke-MiniCheck-7B (the 95\% paired interval of the difference lies above zero). \textbf{H2}: it is no more than five points behind Claude Sonnet~5.5 (the interval's lower bound lies above $-5$). We also stated a prediction in advance: MiniCheck would be competitive with our checker on the expert-labelled sets, and our checker would beat it on negation and attribution errors planted in new notes.
+
+%=====================================================================
+\section{Related work}
+%=====================================================================
+
+AlignScore and MiniCheck~\cite{tang2024minicheck} are small fact-checkers trained on written documents, not conversations. Work on clinical-note errors has mainly produced evaluation data: ACI-Bench~\cite{yim2023acibench,acihallucination} labels hallucinations by severity, and PriMock57~\cite{korfiatis2022primock57,moramarco2022human} collects clinicians' corrections and compares automatic metrics with them; we use both as test sets. Pairs of examples that differ by a small edit and have opposite labels push a model to attend to what changed~\cite{kaushik2020counterfactual}, but edited data can give the label away through traces of the editing~\cite{gururangan2018artifacts}; our neutral edits target this. QLoRA~\cite{dettmers2023qlora} makes it possible to fine-tune an eight-billion-parameter model such as Qwen3-8B on one GPU.
+
+%=====================================================================
+\section{Problem and evaluation data}
+\label{sec:setup}
+%=====================================================================
+
+\paragraph{Task.} Each system receives one note sentence and the full visit transcript, with numbered turns labelled by speaker, and returns a score; a higher score means the sentence is more likely to be unsupported. Support is judged against the conversation, not medical knowledge.
+
+\begin{table}[t]
+\centering
+\caption{Evaluation and training sets. A \emph{target} is a serious error, which the main measure counts. Sources: \texttt{data/eval/MANIFEST.json}, \texttt{docs/answer\_keys.md}, \texttt{data/e3/e3\_counts.json}.}
+\label{tab:sets}
+\small
+\begin{tabular}{lrrrrl}
+\toprule
+Set & Visits & Sentences & Errors & Targets & Labels from \\
+\midrule
+E1: ACI-Bench & 54 & 2,072 & 171 & 61 & Expert annotators, high severity \\
+E2: PriMock57 & 57 & 4,922 & 822 & 629 & $\geq$3 of 5 clinicians call it critical \\
+E3: planted errors & 111 & 4,497 & 1,507 & 1,507 & Known by construction \\
+Development & 20 & 354 & 119 & 119 & Known by construction \\
+Training (\texttt{cf\_full}) & 3,829 & 46,192 & 10,550 & -- & Counterfactual edits \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Test sets.} Table~\ref{tab:sets} summarises the data. \textbf{E1} comes from the ACI-Bench expert annotations, and its high-severity errors are the targets. The release gives text only for the incorrect claims, so we score whole sentences and count a sentence as wrong if any of its claims is wrong. \textbf{E2} comes from the PriMock57 clinician evaluation. A sentence is an error when at least three of the five clinicians deleted part of it and listed it as incorrect, and a target when at least three called it critical. \textbf{E3} tests notes from current models. Claude Sonnet~5.5, Qwen3-8B and Gemma-3-27B each wrote a note for every E1 and E2 transcript, and we then planted errors by editing the transcript with fixed templates: reversing a yes or no (negation), changing a number (wrong value), assigning a fact to a relative (attribution), or deleting the supporting turn (not mentioned). Each edited sentence comes with control sentences from the same note that are checked against the same edited transcript, so noticing that a transcript was edited is not enough. Finally, a \textbf{development set}, built with the same four templates on the reference notes of twenty other ACI-Bench visits (without E3's stricter single-turn check for attribution), is the only data we used for tuning.
+
+\paragraph{Freezing the evaluation.} We wrote the E1 and E2 answer keys as code and froze them before any system was run, and froze E3 before any system was run on it; the evaluation code checks their checksums. Every prompt, piece of code and training file was committed before its test run; the two derived training files (without neutral edits, and the combined set of Experiment~1) were built from committed files and are identified by their SHA-256 in committed run configurations. Three earlier trained checkers (a pilot trained on template edits and two trained on ACI-Bench visits only) were also run once on the test sets; they predate the full training data and are not analysed in this paper.
+
+%=====================================================================
+\section{Method and system design}
+\label{sec:method}
+%=====================================================================
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=4pt]}, node distance=0.4cm,
+  box/.style={draw, rounded corners=2pt, align=center, text width=2.15cm, minimum height=0.9cm, inner sep=2pt}]
+\node[box] (vis) {\textbf{Training visits}\\ACI-Bench pool,\\MTS-Dialog, MedSynth};
+\node[box, right=of vis] (gen) {\textbf{Generator}\\Llama-3.3-70B rewrites the supporting turn};
+\node[box, right=of gen] (chk) {\textbf{Rule checks}\\numbers, negations and people};
+\node[box, right=of chk] (data) {\textbf{Training data}\\error edits, neutral edits, controls};
+\node[box, right=of data, fill=green!8] (model) {\textbf{Checker}\\Qwen3-8B + QLoRA,\\score $= P(\text{No})$};
+\node[box, below=0.7cm of vis, dashed] (dev) {\textbf{Development set}\\all tuning};
+\node[box, below=0.7cm of gen] (test) {\textbf{Frozen test sets}\\E1, E2, E3 (blinded)};
+\node[box, below=0.7cm of chk] (sys) {\textbf{Every system}\\ours and five others: one score per sentence};
+\node[box, below=0.7cm of data] (eval) {\textbf{Evaluator}\\checksums; every sentence scored once};
+\node[box, below=0.7cm of model] (res) {\textbf{Measures}\\recall at 10\%; errors found at 5\% false flags};
+\draw[->] (vis) -- (gen); \draw[->] (gen) -- (chk); \draw[->] (chk) -- (data); \draw[->] (data) -- (model);
+\draw[->] (test) -- (sys); \draw[->] (sys) -- (eval); \draw[->] (eval) -- (res);
+\draw[->] (model.south) -- ++(0,-0.3) -| (sys.north);
+\draw[->, dashed] (dev.south) -- ++(0,-0.25) -| (sys.south);
+\end{tikzpicture}
+\caption{System design. Top: building the training data and the checker. Bottom: the frozen evaluation that every system goes through. Each system is tuned on the development set only and run once on each test set.}
+\label{fig:system}
+\end{figure}
+
+\paragraph{Counterfactual edits.} Figure~\ref{fig:system} shows the pipeline. For a sentence in the reference note of a training visit, we ask Llama-3.3-70B, which is used only by our generator, to rewrite the one transcript turn that supports the sentence, so that the sentence becomes negated, assigned to another person, wrong in a number, or not mentioned at all. The note is never changed, so it keeps its natural wording, and the label of the edited sentence follows from the edit. We only use a sentence if at least two of its content words appear in exactly one turn; this is meant to ensure that editing that turn really changes what the transcript supports.
+
+\paragraph{Neutral edits and controls.} If every edit created an error, a checker could learn that a turn which ``sounds rewritten'' means an error, without reading the sentence~\cite{gururangan2018artifacts}. We therefore also make \emph{neutral} edits, which paraphrase the turn but keep every fact, so the sentence stays supported. Each edit also adds control sentences from the same note that share no content words with the edited turn.
+
+\paragraph{Rule checks.} Each rewrite must pass a simple word-level check before we keep it. For example, a wrong-value edit must remove a number the sentence relies on and add a new one, and a neutral edit must keep the same numbers, negation words and people, and most of the fact's wording.
+
+\paragraph{Training data.} Training visits come from the ACI-Bench visits set aside for training, from MTS-Dialog~\cite{benabacha2023mtsdialog} and from the synthetic MedSynth corpus~\cite{medsynth}; we removed any visit that overlaps a test or development transcript. The resulting set, \texttt{cf\_full} (Table~\ref{tab:sets}), contains error edits, neutral edits and controls; we hold out a tenth of the visits for validation. Fewer than half of the neutral paraphrases passed the checks, usually because they dropped part of the fact or changed a negation, so the data contain about one neutral edit for every two error edits rather than the planned equal balance.
+
+\paragraph{The checker.} We fine-tune Qwen3-8B with QLoRA to answer ``Yes'' or ``No'' to the question of whether transcript $T$ supports sentence $s$. The prompt reminds the model to check who the sentence is about, whether it is positive or negative, and every drug, dose and number. The score is the probability of the answer ``No'',
+\begin{equation}
+  \text{score}(s, T) = \frac{\exp z_{\text{No}}}{\exp z_{\text{Yes}} + \exp z_{\text{No}}},
+\end{equation}
+where $z_{\text{Yes}}$ and $z_{\text{No}}$ are the model's raw scores (logits) for the two answers, computed in a single pass. Our plan also had the checker name the error type and cite evidence turns, with a higher loss weight on dangerous errors. As the work progressed, we judged a single support probability to be the more suitable design, since every measure we report is computed from a ranking score; as a consequence, the planned analysis of cited evidence was not carried out. We use this probability rather than asking for a rating because ranking needs finely graded scores: when the untrained model is asked for a rating out of 100, it gives exactly zero to 290 of the 354 development sentences. We train adapters of rank 16 (alpha 32, dropout 0.05) on all attention and feed-forward layers of the 4-bit model for one epoch (2,597 steps), with a learning rate of $10^{-4}$ and an effective batch size of 16. All variants use the same settings and differ in their training data; the combined set of Experiment~1 is about twice as large, so that variant trains for twice as many steps (5,188). Each run used one 40\,GB A100 GPU.
+
+\paragraph{System design.} Open models run on external GPUs received blinded test files, with identifiers replaced by random codes and no answer keys; the first baseline runs (MiniCheck on E1 and E2) came before this step and used the repository files.
+
+%=====================================================================
+\section{Experimental setup}
+\label{sec:protocol}
+%=====================================================================
+
+\paragraph{Procedure.} We froze the answer keys and then developed every system on the development set only. Each system's final version was run once on each test set. After the trained checkers' test score files were written, and before any metric was computed from them, we chose \texttt{cf\_full} as the checker for H1 and H2; the other trained variants are experiments.
+
+\paragraph{Experiment design.} Experiments~1 and~2 change only the training data and keep every other setting of the checker fixed. In Experiment~1, \emph{ANLI only} is a random sample (seed 0) of the ANLI~\cite{nie2020anli} rounds R1 to R3 with as many sentences as \texttt{cf\_full}, with entailment counted as supported and neutral or contradiction as unsupported; \emph{Both} joins this sample to \texttt{cf\_full}. In Experiment~2, \emph{without neutral edits} is \texttt{cf\_full} with its neutral-edit sentences removed. Experiment~3 probes development sentences supported by a single turn in three conditions: with their own transcript; with another visit's, where they are unsupported; and with their own after our generator paraphrased the supporting turn, where they stay supported. Each system is judged at the threshold at which it flags at most 5\% of development controls.
+
+\paragraph{Compared systems.} A \emph{word-overlap} score, the share of a sentence's content words that are missing from the transcript, is the floor. \emph{AlignScore-large} and \emph{Bespoke-MiniCheck-7B} are existing small fact-checkers; MiniCheck, the strongest we found, is the baseline for H1. \emph{Qwen3-8B, prompted} is our base model before training, the reference for what training adds, and \emph{Claude Sonnet~5.5, prompted} is the frontier reference for H2. Both prompted models give a rating from 0 to 100 five times, and we average the ratings. Each prompted model had the same tuning budget, up to five prompts tried on the development set. Claude did best when first asked to point to the most relevant turn and then to give its rating. Qwen's version of that prompt rated every sentence as unsupported, so Qwen kept the plain prompt.
+
+\paragraph{Evaluation measures.} Our main measure ranks all sentences in a test set and reports the share of targets among the top 10\%. Sentences with tied scores at the cut-off are counted in expectation, so ties give no advantage. We also report the area under the precision--recall curve. On E3 and the development set, where about a third of the sentences are errors, we instead set each system's threshold to flag at most 5\% of controls and report the share of errors found.
+
+\paragraph{Statistical analysis.} We compare systems with a paired bootstrap over visits (over source transcripts for E3), scoring both systems on the same resampled visits, and report 95\% intervals. We apply Holm's correction to the secondary comparisons, that is, our checker against AlignScore, prompted Qwen3-8B and word overlap on E1 and E2, and against every system on E3; the experiment differences in Table~\ref{tab:exp1} are not corrected. Analyses we chose only after seeing all scores are marked \emph{post hoc}.
+
+%=====================================================================
+\section{Results}
+\label{sec:results}
+%=====================================================================
+
+\begin{table}[t]
+\centering
+\caption{Share (\%) of targets in the top 10\% (95\% bootstrap interval) and PR area; on E2 the ceiling is 78.2\%. Bottom: paired differences in points, with 95\% intervals for H1 and H2 (H1 needs both lower limits above 0, H2 above $-5$) and Holm-adjusted $p$ ($p_{\mathrm{H}}$) for the secondary comparisons. Source: \texttt{results/test/}, \texttt{final\_scores\_cf\_full.json} and per-system reports.}
+\label{tab:main}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{E1 (61 targets)} & \multicolumn{2}{c}{E2 (629 targets)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+System & Found at 10\% & PR area & Found at 10\% & PR area \\
+\midrule
+Claude Sonnet 5.5 & 45.9\ci{33.3}{62.7} & 0.139 & 53.8\ci{49.8}{58.2} & 0.663 \\
+Bespoke-MiniCheck-7B & 47.5\ci{34.4}{58.3} & 0.108 & 39.1\ci{35.0}{43.2} & 0.490 \\
+Qwen3-8B, prompted & 22.5\ci{11.9}{33.1} & 0.052 & 45.4\ci{41.1}{49.3} & 0.365 \\
+AlignScore-large & 14.8\ci{5.3}{24.2} & 0.043 & 26.4\ci{22.9}{29.9} & 0.299 \\
+Word overlap & 12.0\ci{4.4}{20.7} & 0.043 & 15.4\ci{12.5}{18.4} & 0.160 \\
+\midrule
+Ours (\texttt{cf\_full}) & 29.0\ci{14.9}{41.5} & 0.067 & 35.3\ci{31.0}{39.8} & 0.388 \\
+\midrule
+H1: ours $-$ MiniCheck & $-18.5$\ci{$-30.8$}{$-6.8$} & & $-3.8$\ci{$-8.5$}{$+0.4$} & \\
+H2: ours $-$ Claude & $-16.9$\ci{$-33.4$}{$-6.1$} & & $-18.5$\ci{$-23.0$}{$-14.4$} & \\
+\midrule
+Ours $-$ Qwen3-8B, prompted & $+6.5$ ($p_{\mathrm{H}}$ 0.45) & & $-10.1$ ($p_{\mathrm{H}}$ 0.002) & \\
+Ours $-$ AlignScore & $+14.3$ ($p_{\mathrm{H}}$ 0.20) & & $+8.9$ ($p_{\mathrm{H}}$ 0.002) & \\
+Ours $-$ word overlap & $+17.1$ ($p_{\mathrm{H}}$ 0.021) & & $+19.9$ ($p_{\mathrm{H}}$ 0.002) & \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.4cm},
+  width=0.5\linewidth, height=3.0cm, xmin=0, xmax=30, ymin=0, ymax=100,
+  xlabel={Sentences reviewed (\%)}, grid=major, grid style={gray!20},
+  legend style={font=\scriptsize, at={(1.08,-0.62)}, anchor=north, legend columns=4, draw=none}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, title style={font=\footnotesize}]
+\nextgroupplot[title={E1: 61 high-severity errors}, ylabel={Serious errors found (\%)}]
+  \addplot[blue!70!black, thick] table[x=budget, y=claude] {data/curve_e1.dat};
+  \addplot[orange!80!black, thick, dashed] table[x=budget, y=minicheck] {data/curve_e1.dat};
+  \addplot[green!50!black, very thick] table[x=budget, y=checker] {data/curve_e1.dat};
+  \addplot[gray, thick, dotted] table[x=budget, y=lexical] {data/curve_e1.dat};
+  \addplot[gray!60, forget plot] coordinates {(10,0) (10,100)};
+  \legend{Claude, MiniCheck, Ours, Word overlap}
+\nextgroupplot[title={E2: 629 critical errors}]
+  \addplot[blue!70!black, thick] table[x=budget, y=claude] {data/curve_e2.dat};
+  \addplot[orange!80!black, thick, dashed] table[x=budget, y=minicheck] {data/curve_e2.dat};
+  \addplot[green!50!black, very thick] table[x=budget, y=checker] {data/curve_e2.dat};
+  \addplot[gray, thick, dotted] table[x=budget, y=lexical] {data/curve_e2.dat};
+  \addplot[gray!60, forget plot] coordinates {(10,0) (10,100)};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Serious errors found as the review extends down each system's ranking; the vertical line is the 10\% budget. Data: \texttt{report/data/curve\_e*.dat}.}
+\label{fig:curves}
+\end{figure}
+
+\paragraph{Expert-labelled test sets.} Table~\ref{tab:main} and Figure~\ref{fig:curves} show the results on E1 and E2. Claude and MiniCheck are similar on E1, while on E2 Claude leads at every budget shown. The untrained Qwen3-8B is weak on E1 but on E2 scores higher than MiniCheck, with an interval above zero (not a planned comparison). Our checker is well above the word-overlap baseline on both sets but behind MiniCheck on both, and on E2 it is even below prompted Qwen3-8B.
+
+\paragraph{Hypotheses.} Neither hypothesis holds (Table~\ref{tab:main}, bottom). Our checker is behind MiniCheck on E1, with an interval entirely below zero, and behind by less on E2, with an interval that just reaches zero; it is far more than five points behind Claude on both sets. After Holm correction, our checker clearly beats word overlap on both sets and AlignScore on E2; it is level with prompted Qwen3-8B on E1 but behind it on E2. The two differ in prompt and scoring method as well as in training, so this is not a pure effect of fine-tuning.
+
+\begin{table}[t]
+\centering
+\caption{E3: planted errors found with at most 5\% of controls flagged: share of all errors (95\% interval over 111 transcripts), counts by type, our difference in points with Holm-adjusted $p$, and planted errors found on the development set. Sources: \texttt{results/test/final\_scores\_cf\_full.json}, \texttt{results/dev/}.}
+\label{tab:e3}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrr}
+\toprule
+System & All & Attrib. & Negation & Wrong value & Not mentioned & Ours $-$ system & Dev. set \\
+& (1,507) & (216) & (441) & (190) & (660) & ($p_{\mathrm{H}}$) & (119) \\
+\midrule
+Ours (\texttt{cf\_full}) & 69.6\%\ci{64.9}{73.9} & 214 & 150 & 164 & 521 & & 76 \\
+Claude Sonnet 5.5 & 67.1\%\ci{63.1}{70.5} & 97 & 193 & 168 & 553 & $+2.5$ (0.45) & 75 \\
+Bespoke-MiniCheck-7B & 53.9\%\ci{48.2}{59.8} & 25 & 155 & 143 & 490 & $+15.7$ (0.002) & 65 \\
+Qwen3-8B, prompted & 23.9\%\ci{21.3}{28.5} & 29 & 89 & 56 & 186 & $+45.7$ (0.002) & 42 \\
+Word overlap & 14.1\%\ci{12.5}{21.3} & 0 & 3 & 1 & 208 & $+55.5$ (0.002) & 10 \\
+AlignScore-large & 12.9\%\ci{8.7}{17.4} & 18 & 17 & 41 & 118 & $+56.7$ (0.002) & 17 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Errors in notes from current models.} On E3 the order reverses (Table~\ref{tab:e3}). Our checker finds the most errors of any system. After Holm correction it is not significantly different from Claude and clearly ahead of MiniCheck. Most of this advantage comes from attribution errors: our checker finds almost all of them, Claude fewer than half, and MiniCheck about one in nine. On wrong values and missing facts our checker is close to Claude; on negation it is behind Claude and level with MiniCheck. Our advance prediction therefore holds for attribution but not for negation, and MiniCheck's weakness on distorted content seen on the development set reappears on E3. On the development set, it is level with Claude and ahead of MiniCheck and its own untrained base model.
+
+\paragraph{Experiment 1: which training data?} On E3 (Table~\ref{tab:exp1}), the two checkers that saw counterfactual data are well ahead of the ANLI-only checker. The strength on planted errors therefore comes from the counterfactual data, not from fine-tuning alone, although they share E3's error types and differ from ANLI in domain and in the share of unsupported examples, about a third of ANLI's. On E1 and E2 the differences are not significant, although on E1 the ANLI-only checker is ahead by a wide margin. Adding ANLI to the counterfactual data gives a small gain on E2 with no detectable difference on E3, but no variant comes near MiniCheck on E1.
+
+\begin{table}[t]
+\centering
+\caption{Experiments 1 and 2: recall at 10\% (E1, E2) and errors found (E3), with paired differences in points. Source: \texttt{results/test/cf\_full*\_vs\_*.json}.}
+\label{tab:exp1}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Training data & E1 & E2 & E3 \\
+\midrule
+Counterfactual (\texttt{cf\_full}, ours) & 29.0\ci{14.9}{41.5} & 35.3\ci{31.0}{39.8} & 69.6\ci{64.9}{73.9} \\
+ANLI only & 41.0\ci{24.9}{56.3} & 37.4\ci{34.0}{41.5} & 54.3\ci{49.2}{58.8} \\
+Both & 34.8\ci{20.3}{48.1} & 38.8\ci{34.2}{43.9} & 71.0\ci{66.8}{75.0} \\
+Without neutral edits & 36.5\ci{22.0}{51.6} & 41.6\ci{37.5}{45.9} & 71.5\ci{67.2}{75.8} \\
+\midrule
+Ours $-$ ANLI only & $-11.9$\ci{$-26.6$}{$+1.9$} & $-2.1$\ci{$-6.4$}{$+1.9$} & $+15.3$\ci{$10.3$}{$20.5$} \\
+Both $-$ ours & $+5.8$\ci{$-2.0$}{$+14.6$} & $+3.5$\ci{$0.1$}{$7.3$} & $+1.4$\ci{$-1.3$}{$+4.2$} \\
+No neutral $-$ ours & $+7.5$\ci{$0.0$}{$+18.3$} & $+6.3$\ci{$3.8$}{$8.8$} & $+1.9$\ci{$-0.7$}{$+4.9$} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Experiment 2: the cost of neutral edits.} Removing the neutral-edit sentences, which also shortens training slightly, improves recall on the expert-labelled sets (Table~\ref{tab:exp1}): clearly on E2, and by a similar amount on E1, where the interval reaches zero. On E3 the difference is small and its interval includes zero.
+
+\begin{table}[t]
+\centering
+\caption{Experiment 3, shortcut probe (99 sentences, 18 development visits). \emph{Swap flagged}: share flagged when shown another visit's transcript (should be high). \emph{Paraphrase raises score}: share whose score rises after a neutral paraphrase of the supporting turn, ties counted half (50 = no effect). 95\% intervals over visits. Source: \texttt{results/probe/probe\_report.json}.}
+\label{tab:probe}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+System & Swap flagged & Paraphrase raises score \\
+\midrule
+Claude Sonnet 5.5 & 99.0\ci{97.1}{100.0} & 61.6\ci{54.3}{69.4} \\
+Bespoke-MiniCheck-7B & 98.0\ci{95.8}{100.0} & 46.5\ci{34.4}{61.7} \\
+Qwen3-8B, prompted & 71.7\ci{63.7}{80.4} & 49.0\ci{46.6}{51.5} \\
+AlignScore-large & 17.2\ci{10.0}{25.9} & 50.0\ci{40.1}{63.0} \\
+Word overlap & 44.4\ci{36.6}{52.7} & 59.6\ci{50.5}{68.4} \\
+\midrule
+Ours (\texttt{cf\_full}) & 77.8\ci{63.6}{89.8} & 62.1\ci{50.0}{72.9} \\
+\quad without neutral edits & 85.9\ci{72.1}{95.6} & 76.8\ci{68.9}{84.3} \\
+\quad ANLI only & 96.0\ci{91.3}{100.0} & 42.4\ci{29.8}{56.0} \\
+\midrule
+Without $-$ with neutral edits (paired, post hoc) & & $+14.6$\ci{5.9}{25.0} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Experiment 3: do neutral edits remove a shortcut?} Every system responds to the evidence: it raises its score for most sentences when the transcript is swapped, and Claude, MiniCheck and the trained checkers flag most swapped sentences at their working threshold (Table~\ref{tab:probe}). No system turns a paraphrase into extra false alarms at that threshold. Below it, on a measure defined before scoring, the checker trained without neutral edits raises its score after a harmless paraphrase more often than the checker trained with them, whose rate is close to Claude's; in a post hoc paired comparison the interval lies above zero. This suggests that neutral edits make the checker rely less on traces of editing, at the cost in recall seen in Experiment~2, although the two training sets also differ in size.
+
+%=====================================================================
+\section{Failure analysis}
+\label{sec:failure}
+%=====================================================================
+
+Why does a checker that leads on E3 fall behind on E1 and E2? These analyses are descriptive unless an interval is given.
+
+\begin{table}[t]
+\centering
+\caption{Share (\%) found in the top 10\%. Left: E1 errors of each kind (any severity) and high-severity hallucinations. Right: E2 targets by length in words, and those all five clinicians marked critical. Source: \texttt{results/test/error\_analysis*.json}.}
+\label{tab:failure}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrr@{\hspace{1.2em}}rrrrr}
+\toprule
+& \multicolumn{4}{c}{E1 error kind} & \multicolumn{5}{c}{E2 targets} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-10}
+& & & & High-sev. & \multicolumn{4}{c}{Length (words)} & All 5 \\
+System & Halluc. & Misund. & Infer. & halluc. & 1--3 & 4--6 & 7--10 & 11+ & critical \\
+& (68) & (57) & (62) & (20) & (232) & (206) & (105) & (86) & (110) \\
+\midrule
+Claude Sonnet 5.5 & 48.5 & 35.1 & 30.6 & 70.0 & 59.3 & 53.5 & 46.0 & 49.4 & 71.8 \\
+Bespoke-MiniCheck-7B & 67.6 & 33.3 & 32.3 & 60.0 & 39.2 & 36.9 & 41.0 & 41.9 & 51.8 \\
+Qwen3-8B, prompted & 13.5 & 27.3 & 11.3 & 22.9 & 38.9 & 48.4 & 50.1 & 49.8 & 54.5 \\
+\midrule
+Ours (\texttt{cf\_full}) & 32.1 & 31.1 & 17.7 & 40.0 & 24.6 & 37.4 & 41.9 & 51.2 & 35.5 \\
+\quad without neutral edits & 30.9 & 37.1 & 21.2 & 50.0 & 31.9 & 43.9 & 45.5 & 57.4 & 42.2 \\
+\quad ANLI only & 71.7 & 31.6 & 32.3 & 50.0 & 48.2 & 34.9 & 28.4 & 25.5 & 50.9 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Missed hallucinations.} On E1, MiniCheck finds about two thirds of the hallucinations, that is, statements with no basis in the conversation, while all systems do poorly on misunderstandings and inferences (Table~\ref{tab:failure}, left). Our checker matches the others on misunderstandings, the kind of error counterfactual training targets, but finds fewer than a third of the hallucinations. Among high-severity hallucinations, which are targets, the gap is smaller. The same recipe trained only on ANLI finds hallucinations about as well as MiniCheck. Because the model and training procedure are the same, this points to the counterfactual data.
+
+\paragraph{Unsupported sentences labelled as supported.} Our generator labels every unedited note sentence as supported, including introductory sentences such as ``Roger Nelson is a 62-year-old male who presents for\ldots''; most of these in \texttt{cf\_full} give an age that, by word matching, never appears in the transcript. MiniCheck ranks all five E1 targets of this form in its top 10\%, our checker fewer than one on average. In a post hoc breakdown they account for about a third of the gap to MiniCheck, so the flaw explains only part of the difference.
+
+\paragraph{Short fragments.} Notes in E2 often use short fragments (``NKDA.'', ``Smoker.''), and more than a third of its targets have three words or fewer. On these fragments our checker does worse than every other system in Table~\ref{tab:failure}, while on sentences of eleven words or more it slightly exceeds Claude. The ANLI-only checker shows the opposite pattern.
+
+\paragraph{Clinician agreement.} Claude, MiniCheck and prompted Qwen3-8B rank a sentence higher the more clinicians marked it critical; our checker does so much less (Table~\ref{tab:failure}, right). As a human reference, when each system flags as many E2 sentences as a given clinician did, Claude's flags agree with the other clinicians about as often as that clinician's own for four of the five; MiniCheck's and ours agree much less often.
+
+\begin{table}[t]
+\centering
+\caption{Post hoc: share (\%) of targets found in the top 10\% by planned edge case; $n$ = targets; groups by word matching. Source: \texttt{results/test/edge\_cases.json}.}
+\label{tab:edge}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrcccrccc}
+\toprule
+& \multicolumn{4}{c}{E1} & \multicolumn{4}{c}{E2} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Group & $n$ & Ours & Claude & MiniCheck & $n$ & Ours & Claude & MiniCheck \\
+\midrule
+Answer key without inference & 48 & 33.7 & 56.7 & 54.2 & & & & \\
+Inference only & 12 & 16.7 & 8.3 & 25.0 & & & & \\
+No negation word & 48 & 32.7 & 43.8 & 50.0 & 367 & 37.1 & 56.3 & 43.1 \\
+One negation word & 13 & 15.4 & 53.8 & 38.5 & 230 & 31.3 & 49.6 & 31.3 \\
+Two or more negation words & 0 & -- & -- & -- & 32 & 43.8 & 56.2 & 50.0 \\
+Shorter transcript (below median) & 21 & 19.0 & 33.3 & 42.9 & 315 & 36.2 & 51.2 & 41.0 \\
+Longer transcript & 40 & 34.3 & 52.5 & 50.0 & 314 & 34.4 & 56.4 & 37.3 \\
+Self-correction phrase in transcript & 27 & 36.5 & 59.3 & 51.9 & 444 & 35.1 & 52.1 & 37.6 \\
+No self-correction phrase & 34 & 23.1 & 35.3 & 44.1 & 185 & 35.7 & 58.0 & 42.7 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Edge cases (post hoc).} Table~\ref{tab:edge} breaks the targets down by the edge cases our plan listed. Without inference errors in E1's answer key, Claude moves slightly ahead of MiniCheck. Our checker finds few E1 targets with a negation word, and neither transcript length nor self-correction phrases show a consistent effect. Every test transcript has two speakers, we had no drug lexicon for brand names, and all of E2 is British, so those cases could not be separated.
+
+\paragraph{Checks that found no problem.} On E3, Claude finds errors in its own notes at about the same rate as in the other models' notes. Most systems raise the most false alarms on Qwen3-8B's notes, partly on statements the transcript never makes (``no known allergies'') that E3 labels as supported. Correct sentences that mention a relative are not flagged more often than others, so our checker shows no sign of reacting to family words.
+
+%=====================================================================
+\section{Limitations}
+\label{sec:limits}
+%=====================================================================
+
+E1 has only 61 targets, so its intervals are wide and most of the statistical weight rests on E2. The planted errors come from four templates, and doing well on them does not carry over to expert-labelled notes. The development labels are imperfect: in a manual read of the planted attribution errors Claude missed, the fact was often stated again in an unedited turn, which is why E3 and the training data only edit sentences whose key words appear in a single turn. Our rule checks confirm that numbers, negations and people changed, not that the meaning did. We did not check whether E1 and E2 appear in any model's training data, and with one run per test set we cannot measure run-to-run variation. All systems measure agreement with the conversation, not clinical correctness; an unflagged sentence may still be wrong, so a checker can direct a clinician's review but not replace it. ACI-Bench and PriMock57 are released under CC BY 4.0.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+
+Training a small model on clinical counterfactual examples did not allow it to beat MiniCheck or come close to Claude on errors found by clinical experts, so both hypotheses are rejected. The training did close the gap it was designed for: on errors planted in notes from current models, our checker is level with Claude, clearly beats MiniCheck and finds nearly every attribution error, as predicted, though not more negation errors. Our experiments suggest that this strength comes from the counterfactual data, and that neutral edits reduce reliance on traces of editing at some cost in recall. The remaining gap lies mainly in hallucinations, short fragments and a labelling flaw in our training data. Of the systems tested, Claude Sonnet~5.5 was best on expert-labelled notes, together with MiniCheck on E1. The main lesson is that success on planted errors did not carry over to errors found by experts, and that labelling every unedited sentence as supported introduced label errors into the training data. Two next steps follow directly from our results: checking unedited training sentences against the transcript before labelling them, and adding training examples for hallucinations and short fragments, where the checker is weakest.
+
+{\small
+\setlength{\bibsep}{1pt}
+\bibliographystyle{plainnat}
+\bibliography{refs}
+}
+
+\end{document}
