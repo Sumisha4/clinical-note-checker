@@ -1,0 +1,195 @@
+{
+ "post_hoc": true,
+ "budget_pct": 10,
+ "sets": {
+  "e1": {
+   "meta": {
+    "median_transcript_words": 1202.0,
+    "visits_with_correction_phrase": 20,
+    "visits": 54
+   },
+   "n": {
+    "all targets": 61,
+    "no negation": 48,
+    "negation (one cue)": 13,
+    "double negation (2+ cues)": 0,
+    "short transcript": 21,
+    "long transcript": 40,
+    "self-correction phrase in transcript": 27,
+    "no self-correction phrase": 34,
+    "inference only": 12
+   },
+   "recall": {
+    "ours": {
+     "all targets": 0.2903981264637002,
+     "no negation": 0.3273809523809524,
+     "negation (one cue)": 0.15384615384615385,
+     "double negation (2+ cues)": null,
+     "short transcript": 0.19047619047619047,
+     "long transcript": 0.34285714285714286,
+     "self-correction phrase in transcript": 0.3650793650793651,
+     "no self-correction phrase": 0.2310924369747899,
+     "inference only": 0.16666666666666666,
+     "without inference (answer-key variant)": {
+      "n": 48,
+      "recall": 0.33749999999999997
+     }
+    },
+    "claude": {
+     "all targets": 0.45901639344262296,
+     "no negation": 0.4375,
+     "negation (one cue)": 0.5384615384615384,
+     "double negation (2+ cues)": null,
+     "short transcript": 0.3333333333333333,
+     "long transcript": 0.525,
+     "self-correction phrase in transcript": 0.5925925925925926,
+     "no self-correction phrase": 0.35294117647058826,
+     "inference only": 0.08333333333333333,
+     "without inference (answer-key variant)": {
+      "n": 48,
+      "recall": 0.5666666666666667
+     }
+    },
+    "minicheck": {
+     "all targets": 0.47540983606557374,
+     "no negation": 0.5,
+     "negation (one cue)": 0.38461538461538464,
+     "double negation (2+ cues)": null,
+     "short transcript": 0.42857142857142855,
+     "long transcript": 0.5,
+     "self-correction phrase in transcript": 0.5185185185185185,
+     "no self-correction phrase": 0.4411764705882353,
+     "inference only": 0.25,
+     "without inference (answer-key variant)": {
+      "n": 48,
+      "recall": 0.5416666666666666
+     }
+    },
+    "qwen": {
+     "all targets": 0.22538016851170597,
+     "no negation": 0.2767580144777663,
+     "negation (one cue)": 0.035677352637021716,
+     "double negation (2+ cues)": null,
+     "short transcript": 0.21935785689663662,
+     "long transcript": 0.22854188210961737,
+     "self-correction phrase in transcript": 0.21425562066720286,
+     "no self-correction phrase": 0.23421436827057607,
+     "inference only": 0.035677352637021716,
+     "without inference (answer-key variant)": {
+      "n": 48,
+      "recall": 0.2766013763896242
+     }
+    },
+    "alignscore": {
+     "all targets": 0.14754098360655737,
+     "no negation": 0.16666666666666666,
+     "negation (one cue)": 0.07692307692307693,
+     "double negation (2+ cues)": null,
+     "short transcript": 0.23809523809523808,
+     "long transcript": 0.1,
+     "self-correction phrase in transcript": 0.2222222222222222,
+     "no self-correction phrase": 0.08823529411764706,
+     "inference only": 0.0,
+     "without inference (answer-key variant)": {
+      "n": 48,
+      "recall": 0.1875
+     }
+    },
+    "lexical": {
+     "all targets": 0.11954602774274906,
+     "no negation": 0.14294871794871797,
+     "negation (one cue)": 0.033136094674556214,
+     "double negation (2+ cues)": null,
+     "short transcript": 0.16336996336996337,
+     "long transcript": 0.09653846153846155,
+     "self-correction phrase in transcript": 0.0849002849002849,
+     "no self-correction phrase": 0.14705882352941177,
+     "inference only": 0.08333333333333333,
+     "without inference (answer-key variant)": {
+      "n": 48,
+      "recall": 0.13844086021505378
+     }
+    }
+   }
+  },
+  "e2": {
+   "meta": {
+    "median_transcript_words": 1523.0,
+    "visits_with_correction_phrase": 38,
+    "visits": 57
+   },
+   "n": {
+    "all targets": 629,
+    "no negation": 367,
+    "negation (one cue)": 230,
+    "double negation (2+ cues)": 32,
+    "short transcript": 315,
+    "long transcript": 314,
+    "self-correction phrase in transcript": 444,
+    "no self-correction phrase": 185
+   },
+   "recall": {
+    "ours": {
+     "all targets": 0.35294117647058826,
+     "no negation": 0.37057220708446864,
+     "negation (one cue)": 0.3130434782608696,
+     "double negation (2+ cues)": 0.4375,
+     "short transcript": 0.3619047619047619,
+     "long transcript": 0.34394904458598724,
+     "self-correction phrase in transcript": 0.35135135135135137,
+     "no self-correction phrase": 0.3567567567567568
+    },
+    "claude": {
+     "all targets": 0.5381558028616852,
+     "no negation": 0.5626702997275205,
+     "negation (one cue)": 0.4956521739130435,
+     "double negation (2+ cues)": 0.5625,
+     "short transcript": 0.5119047619047619,
+     "long transcript": 0.5644904458598726,
+     "self-correction phrase in transcript": 0.5208333333333334,
+     "no self-correction phrase": 0.5797297297297297
+    },
+    "minicheck": {
+     "all targets": 0.39109697933227344,
+     "no negation": 0.4305177111716621,
+     "negation (one cue)": 0.3130434782608696,
+     "double negation (2+ cues)": 0.5,
+     "short transcript": 0.4095238095238095,
+     "long transcript": 0.37261146496815284,
+     "self-correction phrase in transcript": 0.3761261261261261,
+     "no self-correction phrase": 0.42702702702702705
+    },
+    "qwen": {
+     "all targets": 0.45368898310074784,
+     "no negation": 0.3712786355838127,
+     "negation (one cue)": 0.5619967793880838,
+     "double negation (2+ cues)": 0.6203703703703703,
+     "short transcript": 0.4765432098765432,
+     "long transcript": 0.4307619721632461,
+     "self-correction phrase in transcript": 0.4471137804471138,
+     "no self-correction phrase": 0.46946946946946944
+    },
+    "alignscore": {
+     "all targets": 0.26391096979332274,
+     "no negation": 0.1771117166212534,
+     "negation (one cue)": 0.3782608695652174,
+     "double negation (2+ cues)": 0.4375,
+     "short transcript": 0.2634920634920635,
+     "long transcript": 0.2643312101910828,
+     "self-correction phrase in transcript": 0.2747747747747748,
+     "no self-correction phrase": 0.23783783783783785
+    },
+    "lexical": {
+     "all targets": 0.15417566273858158,
+     "no negation": 0.20848382121792947,
+     "negation (one cue)": 0.08896925858951175,
+     "double negation (2+ cues)": 0.0,
+     "short transcript": 0.17511409627141997,
+     "long transcript": 0.13317054629640296,
+     "self-correction phrase in transcript": 0.13826303699721423,
+     "no self-correction phrase": 0.19236596451786322
+    }
+   }
+  }
+ }
+}
