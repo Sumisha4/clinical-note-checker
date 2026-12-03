@@ -1,19 +1,24 @@
 % Final report, NeurIPS format: whole PDF, references included, at most 8 pages.
-% Compile on Overleaf with pdfLaTeX + BibTeX. The NeurIPS style file (neurips_2026.sty or
-% neurips_2025.sty) must sit next to this file: start from Overleaf's official NeurIPS template
-% and upload main.tex, refs.bib and data/ into it.
+% Compile on Overleaf with pdfLaTeX + BibTeX. Upload the whole zip; neurips_2025.sty sits next to
+% this file.
 % Every number below comes from a file under results/ (CLAUDE.md rule 4); table captions name
 % their sources. Figure data: report/data/*.dat, written by report/make_data.py.
 \documentclass{article}
 
 \PassOptionsToPackage{numbers,compress}{natbib}
-\IfFileExists{neurips_2026.sty}{\usepackage[preprint]{neurips_2026}}{%
-  \IfFileExists{neurips_2025.sty}{\usepackage[preprint]{neurips_2025}}{%
-    \PackageError{main}{NeurIPS style file not found}{Start from Overleaf's NeurIPS template, or put neurips_2026.sty next to main.tex.}}}
+% Use the official NeurIPS style if it is next to this file. If it is missing, fall back to the
+% same page geometry, font and citation style so the paper still compiles without errors.
+\IfFileExists{neurips_2025.sty}{\usepackage[preprint]{neurips_2025}\def\usingneurips{}}{%
+  \usepackage[letterpaper,textwidth=5.5in,textheight=9in,top=1in,headheight=12pt,headsep=25pt,footskip=30pt]{geometry}
+  \usepackage{times}
+  \usepackage{natbib}
+  \providecommand{\And}{\and}
+  \date{}}
+\ifdefined\usingneurips
 \makeatletter
-\providecommand{\@noticestring}{}
 \renewcommand{\@noticestring}{Generative AI Engineering course project, December 2026.}
 \makeatother
+\fi
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -134,7 +139,7 @@ from one forward pass, where $z$ are the logits of the two answer tokens. We cho
 
 \begin{table}[t]
 \centering
-\caption{Share (\%) of targets in the top 10\% (95\% bootstrap interval) and PR area. On E2 the ceiling is 78.2\%. Sources: \texttt{results/test/final\_scores\_cf\_full.json}, \texttt{*\_e1\_report.json}, \texttt{*\_e2\_report.json}, \texttt{cf\_full\_vs\_cf\_full\_noneutral\_e*.json}.}
+\caption{Share (\%) of targets in the top 10\% (95\% bootstrap interval) and PR area. On E2 the ceiling is 78.2\%. Source: \texttt{results/test/}, \texttt{final\_scores\_cf\_full.json} and per-system reports.}
 \label{tab:main}
 \small
 \begin{adjustbox}{max width=\linewidth}
@@ -162,23 +167,23 @@ Ours (\texttt{cf\_full}) & 29.0\ci{14.9}{41.5} & 0.067 & 35.3\ci{31.0}{39.8} & 0
 \begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.4cm},
   width=0.5\linewidth, height=3.9cm, xmin=0, xmax=30, ymin=0, ymax=100,
   xlabel={Sentences reviewed (\%)}, grid=major, grid style={gray!20},
-  legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, title style={font=\footnotesize}]
+  legend style={font=\scriptsize, at={(1.08,-0.42)}, anchor=north, legend columns=4, draw=none}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, title style={font=\footnotesize}]
 \nextgroupplot[title={E1: 61 high-severity errors}, ylabel={Serious errors found (\%)}]
   \addplot[blue!70!black, thick] table[x=budget, y=claude] {data/curve_e1.dat};
   \addplot[orange!80!black, thick, dashed] table[x=budget, y=minicheck] {data/curve_e1.dat};
   \addplot[green!50!black, very thick] table[x=budget, y=checker] {data/curve_e1.dat};
   \addplot[gray, thick, dotted] table[x=budget, y=lexical] {data/curve_e1.dat};
-  \draw[gray!60] (axis cs:10,0) -- (axis cs:10,100);
+  \addplot[gray!60, forget plot] coordinates {(10,0) (10,100)};
   \legend{Claude, MiniCheck, Ours, Word overlap}
 \nextgroupplot[title={E2: 629 critical errors}]
   \addplot[blue!70!black, thick] table[x=budget, y=claude] {data/curve_e2.dat};
   \addplot[orange!80!black, thick, dashed] table[x=budget, y=minicheck] {data/curve_e2.dat};
   \addplot[green!50!black, very thick] table[x=budget, y=checker] {data/curve_e2.dat};
   \addplot[gray, thick, dotted] table[x=budget, y=lexical] {data/curve_e2.dat};
-  \draw[gray!60] (axis cs:10,0) -- (axis cs:10,100);
+  \addplot[gray!60, forget plot] coordinates {(10,0) (10,100)};
 \end{groupplot}
 \end{tikzpicture}
-\caption{Serious errors found as the review extends down each system's ranking; the vertical line is the 10\% budget. Data: \texttt{report/data/curve\_e1.dat}, \texttt{curve\_e2.dat}.}
+\caption{Serious errors found as the review extends down each system's ranking; the vertical line is the 10\% budget. Data: \texttt{report/data/curve\_e*.dat}.}
 \label{fig:curves}
 \end{figure}
 
@@ -231,7 +236,7 @@ AlignScore-large & 12.9\%\ci{8.7}{17.4} & 18 & 17 & 41 & 118 \\
 
 \begin{table}[t]
 \centering
-\caption{Experiment 1: recall at 10\% (E1, E2) and errors found (E3), with paired differences in points. Sources: \texttt{results/test/cf\_full\_vs\_anli\_matched\_e*.json}, \texttt{cf\_full\_anli\_vs\_*\_e*.json}.}
+\caption{Experiment 1: recall at 10\% (E1, E2) and errors found (E3), with paired differences in points. Source: \texttt{results/test/cf\_full*\_vs\_*.json}.}
 \label{tab:exp1}
 \small
 \begin{adjustbox}{max width=\linewidth}
@@ -288,7 +293,7 @@ Why is a checker that leads on E3 behind on E1 and E2? The analyses below are de
 \begin{table}[t]
 \centering
 \small
-\caption{Left: E1, share (\%) of each error kind in the top 10\% (\texttt{results/test/error\_analysis\_e1\_checker.json}). Right: E2, share (\%) of targets in the top 10\% by length in words (\texttt{results/test/error\_analysis\_checker.json}).}
+\caption{Left: E1, share (\%) of each error kind in the top 10\%. Right: E2, share (\%) of targets in the top 10\% by length in words. Source: \texttt{results/test/error\_analysis*.json}.}
 \label{tab:failure}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lrrr@{\hspace{1.2em}}rrrr}
