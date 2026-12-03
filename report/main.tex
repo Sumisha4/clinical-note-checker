@@ -65,7 +65,7 @@ We fixed two hypotheses before running any system. Both are measured by the shar
 \section{Related work}
 %=====================================================================
 
-AlignScore~\cite{zha2023alignscore} and MiniCheck~\cite{tang2024minicheck} are small fact-checkers trained on written documents, not conversations. ACI-Bench~\cite{yim2023acibench,acihallucination} and PriMock57~\cite{korfiatis2022primock57,moramarco2022human} provide consultations, notes and expert error labels. Pairs of examples that differ by a small edit and have opposite labels push a model to attend to what changed~\cite{kaushik2020counterfactual}, but edited data can give the label away through traces of the editing~\cite{gururangan2018artifacts}; our neutral edits target this. QLoRA~\cite{dettmers2023qlora} makes it possible to fine-tune an eight-billion-parameter model such as Qwen3-8B~\cite{qwen3} on one GPU.
+AlignScore~\cite{zha2023alignscore} and MiniCheck~\cite{tang2024minicheck} are small fact-checkers trained on written documents, not conversations. Work on errors in clinical notes has so far mainly produced evaluation data: ACI-Bench~\cite{yim2023acibench,acihallucination} labels hallucinations in notes by severity, and PriMock57~\cite{korfiatis2022primock57,moramarco2022human} collects clinicians' corrections and compares automatic metrics with their judgements; we use both as test sets. Pairs of examples that differ by a small edit and have opposite labels push a model to attend to what changed~\cite{kaushik2020counterfactual}, but edited data can give the label away through traces of the editing~\cite{gururangan2018artifacts}; our neutral edits target this. QLoRA~\cite{dettmers2023qlora} makes it possible to fine-tune an eight-billion-parameter model such as Qwen3-8B~\cite{qwen3} on one GPU.
 
 %=====================================================================
 \section{Problem and evaluation data}
@@ -192,7 +192,7 @@ H2: ours $-$ Claude & $-16.9$\ci{$-33.4$}{$-6.1$} & & $-18.5$\ci{$-23.0$}{$-14.4
 \begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.4cm},
   width=0.5\linewidth, height=3.0cm, xmin=0, xmax=30, ymin=0, ymax=100,
   xlabel={Sentences reviewed (\%)}, grid=major, grid style={gray!20},
-  legend style={font=\scriptsize, at={(1.08,-0.42)}, anchor=north, legend columns=4, draw=none}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, title style={font=\footnotesize}]
+  legend style={font=\scriptsize, at={(1.08,-0.62)}, anchor=north, legend columns=4, draw=none}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, title style={font=\footnotesize}]
 \nextgroupplot[title={E1: 61 high-severity errors}, ylabel={Serious errors found (\%)}]
   \addplot[blue!70!black, thick] table[x=budget, y=claude] {data/curve_e1.dat};
   \addplot[orange!80!black, thick, dashed] table[x=budget, y=minicheck] {data/curve_e1.dat};
@@ -212,7 +212,7 @@ H2: ours $-$ Claude & $-16.9$\ci{$-33.4$}{$-6.1$} & & $-18.5$\ci{$-23.0$}{$-14.4
 \label{fig:curves}
 \end{figure}
 
-\paragraph{Expert-labelled test sets.} Table~\ref{tab:main} and Figure~\ref{fig:curves} show the results on E1 and E2. Claude and MiniCheck are similar on E1, while on E2 Claude is ahead at every budget shown; AlignScore is close to word overlap on E1. The untrained Qwen3-8B is weak on E1 but scores higher than MiniCheck on E2 (45.4 against 39.1; not tested). Our checker is well above the word-overlap baseline on both sets but behind MiniCheck on both, and on E2 it is even below prompted Qwen3-8B.
+\paragraph{Expert-labelled test sets.} Table~\ref{tab:main} and Figure~\ref{fig:curves} show the results on E1 and E2. Claude and MiniCheck are similar on E1, while on E2 Claude leads at every budget shown. The untrained Qwen3-8B is weak on E1 but scores higher than MiniCheck on E2 ($+6.3$ points, 1.8 to 10.4; not a planned comparison). Our checker is well above the word-overlap baseline on both sets but behind MiniCheck on both, and on E2 it is even below prompted Qwen3-8B.
 
 \paragraph{Hypotheses.} Neither hypothesis holds (Table~\ref{tab:main}, bottom). Our checker is behind MiniCheck on E1, with an interval entirely below zero, and behind by less on E2, with an interval that just reaches zero; it is far more than five points behind Claude on both sets. After Holm correction, the secondary comparisons show that our checker clearly beats word overlap on both sets and AlignScore on E2. It is level with prompted Qwen3-8B on E1 but behind it on E2, by 10.1 points ($-15.0$ to $-5.0$; Holm-adjusted $p = 0.002$). The two differ in prompt and scoring method as well as in training, so this is not a pure effect of fine-tuning.
 
