@@ -22,7 +22,7 @@
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 \usepackage{url}
 \usepackage{booktabs}
 \usepackage{amsfonts}
@@ -40,8 +40,9 @@
 \title{Counterfactual Training for Small Clinical Note Checkers}
 
 \author{%
-  Sumisha Mohan \And Bram Simonnet \And Aryan Yadav \\
-  \textnormal{Generative AI Engineering, final project}
+  Aryan Yadav \\ Generative AI Engineering \And
+  Bram Simonnet \\ Generative AI Engineering \And
+  Sumisha Mohan \\ Generative AI Engineering
 }
 
 \begin{document}
@@ -338,7 +339,7 @@ E1 has only 61 targets, so its intervals are wide (our checker's E1 interval spa
 
 Training a small model on clinical counterfactual examples did not let it beat MiniCheck or approach Claude on errors found by medical experts; both hypotheses fail on both expert-labelled sets. On errors planted in notes from current models, the same checker is level with Claude and 15.7 points ahead of MiniCheck, and finds 214 of 216 attribution errors. Experiment~1 shows that this strength comes with the counterfactual data: the same recipe on an equal amount of ANLI data finds 15.3 points fewer planted errors. Experiment~3 shows that neutral edits reduce the editing shortcut (14.6 points, post hoc), and Experiment~2 that they cost 6.3 points of E2 recall. On the expert sets, the checker's losses are concentrated in hallucinations and short fragments, and its training data label 533 introductory sentences supported although most state an age the transcript does not contain; on E1 the introductory-sentence targets account for 6.8 of the 18.5-point gap to MiniCheck (post hoc). Among the systems we tested, the best results on the expert-labelled sets came from Claude Sonnet~5.5 and, on E1, from MiniCheck.
 
-\paragraph{Team contributions.} Sumisha Mohan: answer keys, evaluation code, prompted baselines, Claude runs, E3, scoring and error analysis. Bram Simonnet: counterfactual generator, Qwen3-8B and Gemma-3-27B notes for E3, AlignScore, prompted Qwen3-8B and MiniCheck test runs, shortcut probe. Aryan Yadav: training and scoring code, training data generation, training and test runs of the checkers. All three wrote the report.
+\paragraph{Team contributions.} Aryan Yadav: training and scoring code, training data generation, training and test runs of the checkers. Bram Simonnet: counterfactual generator, Qwen3-8B and Gemma-3-27B notes for E3, AlignScore, prompted Qwen3-8B and MiniCheck test runs, shortcut probe. Sumisha Mohan: answer keys, evaluation code, prompted baselines, Claude runs, E3, scoring and error analysis. All three wrote the report.
 
 {\small
 \bibliographystyle{plainnat}
