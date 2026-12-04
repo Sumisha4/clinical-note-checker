@@ -32,7 +32,9 @@ Extra packages per system, installed only where that system runs:
 
 ## Demo
 
-`demo/note_checker_demo.html` is one file that runs offline: download it and open it in a
+**Open the demo:** https://sumisha4.github.io/clinical-note-checker/demo/note_checker_demo.html
+
+`demo/note_checker_demo.html` is one file that also runs offline: download it and open it in a
 browser. It shows saved scores on the development set only (20 visits, 354 sentences, 119 planted
 errors). It never shows E1, E2 or E3, and it doesn't load a model.
 
