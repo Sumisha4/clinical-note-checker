@@ -184,5 +184,3 @@ Development-set scores, run configs and reports are in `results/dev/`.
 | `cluster/` | HPC (`burst/`), Kaggle and Colab job scripts and instructions |
 | `results/test/`, `results/dev/`, `results/probe/` | Score files and reports of record |
 | `runs/` | Scratch output, git-ignored |
-
-The repository is private: it contains test sets with labels. Never commit API keys or tokens.
