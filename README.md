@@ -3,6 +3,8 @@
 Code and data for *Counterfactual Training for Small Clinical Note Checkers* (Generative AI
 Engineering course project).
 
+**Trained adapters (Hugging Face):** https://huggingface.co/clinical-note-checker-team/clinical-note-checker-adapters
+
 A checker reads one sentence of a clinical note plus the full doctor-patient transcript and
 returns one score; higher means more likely wrong. We fine-tune Qwen3-8B with QLoRA on
 counterfactual data: transcripts edited so that a note sentence becomes unsupported, plus
