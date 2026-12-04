@@ -13,6 +13,31 @@ scripts/fetch_data.sh          # clones the three public sources at pinned commi
 .venv/bin/python -m pytest -q
 ```
 
+## Demo
+
+`demo/note_checker_demo.html` is one file that runs offline: download it and open it in a
+browser. It shows saved scores on the development set only (20 visits, 354 sentences, 119 planted
+errors). It never shows E1, E2 or E3, and it doesn't load a model.
+
+- **One visit**: the transcript and the note side by side, with our checker's score (`cf_full`)
+  and MiniCheck's on every note sentence. A sentence is flagged when its score is above that
+  system's threshold, set on the development set at 5% false flags (ours 0.438, MiniCheck 0.852).
+  "Rank by suspicion" sorts the sentences, and "Reveal planted error" marks the edited transcript
+  turn and shows its original text. The "Try" buttons open four hand-checked examples, one per
+  error type. In the attribution example (D2N084), ours flags "He reports smoking once every
+  week." and MiniCheck misses it.
+- **Review queue**: all 354 sentences ranked by either system's score, with a dashed line at the
+  threshold and counts by error type. Ours flags 76 of 119 errors and 9 of 235 correct sentences;
+  MiniCheck flags 65 and 11.
+
+To rebuild it after the development scores change:
+
+```bash
+python3 demo/build_demo.py   # reads data/dev/ and results/dev/, writes demo/note_checker_demo.html
+```
+
+`demo/template.html` is the page; the build script embeds the data into it.
+
 ## What is here
 
 | Path | Contents |
