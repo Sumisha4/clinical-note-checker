@@ -41,7 +41,20 @@
 \title{Counterfactual Training for Small Clinical Note Checkers}
 
 \author{%
-  Aryan Yadav \And Bram Simonnet \And Sumisha Mohan
+  Aryan Yadav \\
+  New York University \\
+  New York, NY \\
+  \texttt{ay3140@nyu.edu} \\
+  \And
+  Bram Simonnet \\
+  New York University \\
+  New York, NY \\
+  \texttt{bs4486@nyu.edu} \\
+  \And
+  Sumisha Mohan \\
+  New York University \\
+  New York, NY \\
+  \texttt{sm13180@nyu.edu}
 }
 
 \begin{document}
@@ -65,7 +78,7 @@ We fixed two hypotheses before running any system. Both are measured by the shar
 \section{Related work}
 %=====================================================================
 
-AlignScore and MiniCheck~\cite{tang2024minicheck} are small fact-checkers trained on written documents, not conversations. Work on clinical-note errors has mainly produced evaluation data: ACI-Bench~\cite{yim2023acibench,acihallucination} labels hallucinations by severity, and PriMock57~\cite{korfiatis2022primock57,moramarco2022human} collects clinicians' corrections and compares automatic metrics with them; we use both as test sets. Pairs of examples that differ by a small edit and have opposite labels push a model to attend to what changed~\cite{kaushik2020counterfactual}, but edited data can give the label away through traces of the editing~\cite{gururangan2018artifacts}; our neutral edits target this. QLoRA~\cite{dettmers2023qlora} makes it possible to fine-tune an eight-billion-parameter model such as Qwen3-8B on one GPU.
+AlignScore and MiniCheck~\cite{tang2024minicheck} are small fact-checkers trained on written documents, not conversations. Work on clinical-note errors has mainly produced evaluation data: ACI-Bench~\cite{acihallucination} labels hallucinations by severity, and PriMock57~\cite{korfiatis2022primock57,moramarco2022human} collects clinicians' corrections and compares automatic metrics with them; we use both as test sets. Pairs of examples that differ by a small edit and have opposite labels push a model to attend to what changed~\cite{kaushik2020counterfactual}, but edited data can give the label away through traces of the editing~\cite{gururangan2018artifacts}; our neutral edits target this. QLoRA~\cite{dettmers2023qlora} makes it possible to fine-tune an eight-billion-parameter model such as Qwen3-8B on one GPU.
 
 %=====================================================================
 \section{Problem and evaluation data}
